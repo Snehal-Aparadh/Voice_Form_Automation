@@ -1,0 +1,1218 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PAN Card Application - Premium Service</title>
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            primary: {
+              50: '#eff6ff', 100: '#dbeafe', 200: '#bfdbfe', 300: '#93c5fd',
+              400: '#60a5fa', 500: '#3b82f6', 600: '#2563eb', 700: '#1d4ed8',
+              800: '#1e40af', 900: '#1e3a8a',
+            },
+            danger: {
+              50: '#fef2f2', 100: '#fee2e2', 200: '#fecaca', 300: '#fca5a5',
+              400: '#f87171', 500: '#ef4444', 600: '#dc2626', 700: '#b91c1c',
+            }
+          },
+          fontFamily: {
+            inter: ['Inter', 'sans-serif'],
+          },
+          boxShadow: {
+            'premium': '0 20px 50px -12px rgba(37, 99, 235, 0.15)',
+          },
+          animation: {
+            'fadeIn': 'fadeIn 0.5s ease-out',
+            'fadeInSlide': 'fadeInSlide 0.6s ease-out',
+            'pulse-red': 'pulse-red 2s infinite',
+          },
+          keyframes: {
+            fadeIn: { '0%': { opacity: '0' }, '100%': { opacity: '1' } },
+            fadeInSlide: {
+              '0%': { opacity: '0', transform: 'translateY(20px)' },
+              '100%': { opacity: '1', transform: 'translateY(0)' }
+            },
+            'pulse-red': {
+              '0%, 100%': { 'box-shadow': '0 0 0 0 rgba(220, 38, 38, 0.4)' },
+              '70%': { 'box-shadow': '0 0 0 10px rgba(220, 38, 38, 0)' }
+            }
+          }
+        }
+      }
+    }
+  </script>
+
+  <!-- Icons & Fonts -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap"
+    rel="stylesheet">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .step-circle {
+      width: 2.5rem;
+      height: 2.5rem;
+      border-radius: 9999px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 900;
+      transition: all 0.3s ease-in-out;
+      border-width: 2px;
+    }
+
+    .step-circle.active {
+      background-color: #2563eb;
+      border-color: #2563eb;
+      color: #ffffff;
+      box-shadow: 0 10px 15px -3px rgba(37, 99, 235, 0.2);
+      transform: scale(1.1);
+    }
+
+    .step-circle.inactive {
+      background-color: #ffffff;
+      border-color: #e5e7eb;
+      color: #9ca3af;
+    }
+
+    .form-step-content {
+      display: none;
+    }
+
+    .form-step-content.current {
+      display: block;
+      animation: fadeIn 0.4s ease-out;
+    }
+
+    .mic-btn.recording {
+      animation: pulse-red 1.5s infinite;
+      background-color: #fef2f2 !important;
+      border-color: #fecaca !important;
+      color: #dc2626 !important;
+    }
+
+    .glass-card {
+      background: rgba(255, 255, 255, 0.95);
+      backdrop-filter: blur(10px);
+    }
+
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar {
+      width: 8px;
+    }
+
+    ::-webkit-scrollbar-track {
+      background: #f1f1f1;
+    }
+
+    ::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 10px;
+    }
+
+    ::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+
+    /* Custom selection for dropdowns */
+    select {
+      background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 20 20'%3e%3cpath stroke='%236b7280' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.5' d='M6 8l4 4 4-4'/%3e%3c/svg%3e");
+      background-position: right 0.75rem center;
+      background-repeat: no-repeat;
+      background-size: 1.5em 1.5em;
+      padding-right: 2.5rem;
+      appearance: none;
+    }
+  </style>
+</head>
+
+<body class="bg-[#f8fafc] text-gray-900 leading-relaxed overflow-x-hidden">
+
+  <!-- Toast Container -->
+  <div id="toast-container" class="fixed top-24 right-6 z-[200] flex flex-col space-y-3"></div>
+
+  <!-- Loading Overlays -->
+  <div id="ocr-loader"
+    class="fixed inset-0 z-[300] bg-gray-900/60 backdrop-blur-sm hidden flex-center items-center justify-center">
+    <div class="bg-white p-8 rounded-[2.5rem] shadow-premium text-center animate-fadeIn">
+      <div class="w-20 h-20 border-4 border-primary-100 border-t-primary-600 rounded-full animate-spin mx-auto mb-6"></div>
+      <h3 class="text-xl font-black text-gray-900 mb-2">AI Scanning...</h3>
+      <p class="text-gray-500 font-medium">Extracting data from document</p>
+    </div>
+  </div>
+
+  <div id="voice-loader"
+    class="fixed inset-0 z-[300] bg-primary-900/20 backdrop-blur-sm hidden flex-center items-center justify-center">
+    <div class="bg-white p-8 rounded-[2.5rem] shadow-premium text-center animate-fadeIn border-2 border-primary-500">
+      <div class="relative w-24 h-24 mx-auto mb-6">
+        <div class="absolute inset-0 bg-primary-100 rounded-full animate-ping opacity-75"></div>
+        <div class="relative w-24 h-24 bg-primary-600 rounded-full flex items-center justify-center shadow-lg">
+          <i class="fas fa-microphone text-white text-3xl"></i>
+        </div>
+      </div>
+      <h3 id="recordingText" class="text-2xl font-black text-gray-900 mb-2">Listening...</h3>
+      <p id="processingText" class="text-gray-500 font-medium">Speak now to fill the form</p>
+    </div>
+  </div>
+
+  <!-- Navbar -->
+  <nav class="fixed top-0 left-0 right-0 z-[100] glass-card border-b border-gray-100">
+    <div class="max-w-[1440px] mx-auto px-6 h-20 flex items-center justify-between">
+      <!-- Logo Section -->
+      <div class="flex items-center space-x-4">
+        <div class="w-12 h-12 bg-primary-600 rounded-2xl flex items-center justify-center shadow-lg shadow-primary-200">
+          <i class="fas fa-id-card text-white text-xl"></i>
+        </div>
+        <div>
+          <h1 id="panNavTitle" class="text-xl font-black tracking-tight text-gray-900">PAN CARD</h1>
+          <p id="panNavSubtitle" class="text-[10px] font-bold text-primary-600 uppercase tracking-[0.2em]">Application
+            Portal</p>
+        </div>
+      </div>
+
+      <!-- Actions -->
+      <div class="flex items-center space-x-4">
+        <!-- Language Selector -->
+        <div class="relative group">
+          <select id="languageSelect" 
+            class="pl-10 pr-8 py-2.5 bg-gray-50 border-none rounded-2xl text-sm font-bold text-gray-700 focus:ring-4 focus:ring-primary-50 transition-all cursor-pointer">
+            <option value="en">English (US)</option>
+            <option value="hi">हिंदी (Hindi)</option>
+            <option value="mr">मराठी (Marathi)</option>
+          </select>
+          <i class="fas fa-globe-asia absolute left-4 top-1/2 -translate-y-1/2 text-gray-400"></i>
+        </div>
+
+        <!-- Utility Buttons -->
+        <button type="button" onclick="clearAllFields()"
+          class="flex items-center space-x-2 px-5 py-2.5 bg-gray-50 text-gray-700 text-sm font-bold rounded-2xl hover:bg-gray-100 transition-all">
+          <i class="fas fa-user-plus text-primary-600"></i>
+          <span id="panOtherApplicants">Other Users</span>
+        </button>
+
+        <button type="button" id="refreshVoiceBtn" onclick="refreshVoiceEngine()"
+          class="flex items-center justify-center w-10 h-10 bg-gray-50 text-gray-500 rounded-2xl hover:bg-white hover:text-primary-600 transition-all border border-gray-100 shadow-sm"
+          title="Refresh Voice Engine">
+          <i class="fas fa-arrows-rotate"></i>
+        </button>
+
+        <button type="button" id="ocrBtn"
+          class="flex items-center space-x-2 px-6 py-2.5 bg-primary-600 text-white text-sm font-black rounded-2xl shadow-lg shadow-primary-100 hover:bg-primary-700 hover:-translate-y-0.5 transition-all active:scale-95">
+          <i class="fas fa-camera"></i>
+          <span id="panOcrBtn">AI SCAN</span>
+        </button>
+        <input type="file" id="ocrInput" accept="image/*" class="hidden">
+
+        <div class="h-10 w-[1px] bg-gray-100 mx-2"></div>
+
+        <a href="/index"
+          class="w-10 h-10 flex items-center justify-center rounded-full bg-gray-50 text-gray-400 hover:text-danger-500 hover:bg-danger-50 transition-all">
+          <i class="fas fa-times"></i>
+        </a>
+      </div>
+    </div>
+  </nav>
+
+  <div class="max-w-[1280px] mx-auto px-6 pt-32 pb-20">
+    <!-- Header & Progress Section -->
+    <div class="mb-8 flex items-center justify-between animate-fadeInSlide">
+      <div>
+        <div class="flex items-center space-x-3 mb-2">
+          <div class="w-2 h-8 bg-primary-600 rounded-full"></div>
+          <h2 id="panMainTitle" class="text-4xl font-black text-gray-900 tracking-tight">PAN Card Registration</h2>
+        </div>
+        <p id="panMainSubtitle" class="text-lg text-gray-500 font-medium ml-5">Application for Allotment of Permanent
+          Account Number (Form 49A)</p>
+      </div>
+    </div>
+
+    <div class="mb-4 flex items-center justify-between animate-fadeInSlide">
+      <div>
+        <h3 id="panProgressTitle" class="text-lg font-bold text-gray-900 border-l-4 border-primary-600 pl-3">Application
+          Progress</h3>
+        <p id="overallProgressText" class="text-[10px] font-black text-gray-400 uppercase tracking-widest pl-3 mt-1">
+          Overall Progress</p>
+      </div>
+      <div class="text-right">
+        <span class="text-2xl font-black text-primary-600" id="completeness-percentage">0%</span>
+      </div>
+    </div>
+
+    <!-- Stepper -->
+    <div class="mb-10 relative animate-fadeInSlide">
+      <div class="absolute top-5 left-5 right-5 h-1 bg-gray-200 -translate-y-1/2 transition-all duration-500"
+        id="progressBar">
+        <div class="h-full bg-primary-600 w-0 transition-all duration-500" id="progress-fill"></div>
+      </div>
+
+      <div class="relative flex justify-between">
+        <div class="step step-item flex flex-col items-center group" data-step="1">
+          <div
+            class="step-circle active w-10 h-10 rounded-full border-2 bg-white flex items-center justify-center z-10 font-bold mb-2 transition-all">
+            1</div>
+          <span id="panStep1Text" class="step-text text-xs font-black text-gray-400 uppercase tracking-tighter">Applicant</span>
+        </div>
+        <div class="step step-item flex flex-col items-center group" data-step="2">
+          <div
+            class="step-circle inactive w-10 h-10 rounded-full border-2 bg-white flex items-center justify-center z-10 font-bold mb-2 transition-all">
+            2</div>
+          <span id="panStep2Text" class="step-text text-xs font-black text-gray-400 uppercase tracking-tighter">Address</span>
+        </div>
+        <div class="step step-item flex flex-col items-center group" data-step="3">
+          <div
+            class="step-circle inactive w-10 h-10 rounded-full border-2 bg-white flex items-center justify-center z-10 font-bold mb-2 transition-all">
+            3</div>
+          <span id="panStep3Text" class="step-text text-xs font-black text-gray-400 uppercase tracking-tighter">Identity</span>
+        </div>
+        <div class="step step-item flex flex-col items-center group" data-step="4">
+          <div
+            class="step-circle inactive w-10 h-10 rounded-full border-2 bg-white flex items-center justify-center z-10 font-bold mb-2 transition-all">
+            4</div>
+          <span id="panStep4Text" class="step-text text-xs font-black text-gray-400 uppercase tracking-tighter">Income</span>
+        </div>
+        <div class="step step-item flex flex-col items-center group" data-step="5">
+          <div
+            class="step-circle inactive w-10 h-10 rounded-full border-2 bg-white flex items-center justify-center z-10 font-bold mb-2 transition-all">
+            5</div>
+          <span id="panStep5Text" class="step-text text-xs font-black text-gray-400 uppercase tracking-tighter">Finish</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Form Container -->
+    <div class="glass-card rounded-[2.5rem] shadow-2xl shadow-primary-100/20 border border-white overflow-hidden">
+      <form id="panForm">
+
+        <!-- Step 1: Applicant Details -->
+        <div class="form-step-content current p-10" data-step="1">
+          <div class="flex items-center space-x-6 mb-10">
+            <div class="w-16 h-16 bg-blue-50 rounded-2xl flex items-center justify-center text-blue-600 shadow-sm">
+              <i class="fas fa-user-tag text-2xl"></i>
+            </div>
+            <div>
+              <h3 id="panStep1Title" class="text-2xl font-black text-gray-900 tracking-tight">Personal Details</h3>
+              <p id="panStep1Sub" class="text-gray-500 font-medium">Category and identity information</p>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+            <!-- Category -->
+            <div class="md:col-span-2">
+              <label id="panLabelCategory"
+                class="block text-xs font-black text-gray-500 uppercase tracking-widest mb-4">Category of
+                Applicant</label>
+              <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+                <template
+                  x-for="cat in [{id:'panCatIndividual', val:'Individual'}, {id:'panCatHuf', val:'HUF'}, {id:'panCatCompany', val:'Company'}, {id:'panCatFirm', val:'Firm'}, {id:'panCatLlp', val:'LLP'}, {id:'panCatTrust', val:'Trust'}, {id:'panCatAop', val:'AOP'}, {id:'panCatBoi', val:'BOI'}]">
+                  <label
+                    class="relative flex items-center p-4 bg-gray-50 rounded-2xl border border-gray-100 cursor-pointer hover:bg-white hover:border-primary-200 transition-all group">
+                    <input type="radio" name="applicant_category" :value="cat.val"
+                      class="w-5 h-5 text-primary-600 focus:ring-primary-500 border-gray-300"
+                      :checked="cat.val === 'Individual'">
+                    <span class="ml-3 text-sm font-bold text-gray-700" :id="cat.id"></span>
+                  </label>
+                </template>
+              </div>
+            </div>
+
+            <!-- Full Name -->
+            <div class="md:col-span-2">
+              <div class="p-8 bg-gray-50/50 rounded-[2rem] border border-gray-100">
+                <h4 id="panLabelApplicantName"
+                  class="text-sm font-black text-gray-400 uppercase tracking-widest mb-6 flex items-center">
+                  <i class="fas fa-id-card-clip mr-2 text-primary-500"></i> Applicant Name
+                </h4>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                  <div class="relative">
+                    <label id="panLabelLastName"
+                      class="block text-xs font-black text-gray-500 uppercase tracking-widest mb-3">Last Name <span
+                        class="text-danger-600">*</span></label>
+                    <div class="flex group relative">
+                      <input type="text" name="last_name" id="last_name" placeholder="Surname"
+                        value="{{ user_data.last_name | default('') }}"
+                        class="alpha-only w-full px-5 py-4 border border-gray-200 rounded-l-2xl focus:outline-none focus:border-primary-500 focus:ring-4 focus:ring-primary-50 shadow-sm transition-all font-medium">
+                      <button
+                        class="mic-btn flex items-center justify-center px-4 bg-gray-50 border border-l-0 border-gray-200 rounded-r-2xl hover:bg-white transition-colors"
+                        type="button" data-target="last_name">
+                        <span class="text-xl">🎤</span>
+                      </button>
+                    </div>
+                    <span class="error-message text-[10px] text-danger-600 mt-2 block font-bold"
+                      id="error_last_name"></span>
+                  </div>
+                  <div class="relative">
+                    <label id="panLabelFirstName"
+                      class="block text-xs font-black text-gray-500 uppercase tracking-widest mb-3">First Name</label>
+                    <div class="flex group relative">
+                      <input type="text" name="first_name" id="first_name" placeholder="First Name"
+                        value="{{ user_data.first_name | default('') }}"
+                        class="alpha-only w-full px-5 py-4 border border-gray-200 rounded-l-2xl focus:outline-none focus:border-primary-500 focus:ring-4 focus:ring-primary-50 shadow-sm transition-all font-medium">
+                      <button
+                        class="mic-btn flex items-center justify-center px-4 bg-gray-50 border border-l-0 border-gray-200 rounded-r-2xl hover:bg-white transition-colors"
+                        type="button" data-target="first_name">
+                        <span class="text-xl">🎤</span>
+                      </button>
+                    </div>
+                  </div>
+                  <div class="relative">
+                    <label id="panLabelMiddleName"
+                      class="block text-xs font-black text-gray-500 uppercase tracking-widest mb-3">Middle Name</label>
+                    <div class="flex group relative">
+                      <input type="text" name="middle_name" id="middle_name" placeholder="Middle Name"
+                        value="{{ user_data.middle_name | default('') }}"
+                        class="alpha-only w-full px-5 py-4 border border-gray-200 rounded-l-2xl focus:outline-none focus:border-primary-500 focus:ring-4 focus:ring-primary-50 shadow-sm transition-all font-medium">
+                      <button
+                        class="mic-btn flex items-center justify-center px-4 bg-gray-50 border border-l-0 border-gray-200 rounded-r-2xl hover:bg-white transition-colors"
+                        type="button" data-target="middle_name">
+                        <span class="text-xl">🎤</span>
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Printed Name -->
+            <div class="md:col-span-2 relative">
+              <label id="panLabelPrintedName" class="block text-xs font-black text-gray-500 uppercase tracking-widest mb-3">Name on PAN Card
+                <span class="text-danger-600">*</span></label>
+              <div class="flex items-center space-x-3 mb-3">
+                <input type="checkbox" id="modify_printed_name" class="w-4 h-4 text-primary-600 rounded">
+                <label for="modify_printed_name" id="panLabelModifyDerived"
+                  class="text-xs font-bold text-gray-400 uppercase tracking-wider italic">Edit manually</label>
+              </div>
+              <div class="flex group relative">
+                <input type="text" name="printed_name" id="printed_name" readonly
+                  class="w-full px-5 py-4 border border-gray-200 rounded-l-2xl focus:outline-none focus:border-primary-500 focus:ring-4 focus:ring-primary-50 shadow-sm transition-all font-medium bg-gray-50/50">
+                <button
+                  class="mic-btn flex items-center justify-center px-4 bg-gray-50 border border-l-0 border-gray-200 rounded-r-2xl hover:bg-white transition-colors"
+                  type="button" data-target="printed_name">
+                  <span class="text-xl">🎤</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Parents Name -->
+            <div class="md:col-span-2">
+              <div class="p-8 bg-gray-50/50 rounded-[2rem] border border-gray-100">
+                <h4 class="text-sm font-black text-gray-400 uppercase tracking-widest mb-6 flex items-center">
+                  <i class="fas fa-users-line mr-2 text-primary-500"></i> <span id="panLabelFatherName">Father's Name
+                    Details</span>
+                </h4>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                  <div class="relative">
+                    <label id="panLabelFatherLastName"
+                      class="block text-xs font-black text-gray-500 uppercase tracking-widest mb-3">Father's Last Name
+                      <span class="text-danger-600">*</span></label>
+                    <div class="flex group relative">
+                      <input type="text" name="father_last_name" id="father_last_name"
+                        class="alpha-only w-full px-5 py-4 border border-gray-200 rounded-l-2xl focus:outline-none focus:border-primary-500 focus:ring-4 focus:ring-primary-50 shadow-sm transition-all font-medium">
+                      <button
+                        class="mic-btn flex items-center justify-center px-4 bg-gray-50 border border-l-0 border-gray-200 rounded-r-2xl hover:bg-white transition-colors"
+                        type="button" data-target="father_last_name">
+                        <span class="text-xl">🎤</span>
+                      </button>
+                    </div>
+                    <span class="error-message text-[10px] text-danger-600 mt-2 block font-bold"
+                      id="error_father_last_name"></span>
+                  </div>
+                  <div class="relative">
+                    <label id="panLabelFatherFirstName"
+                      class="block text-xs font-black text-gray-500 uppercase tracking-widest mb-3">Father's First
+                      Name</label>
+                    <div class="flex group relative">
+                      <input type="text" name="father_first_name" id="father_first_name"
+                        class="alpha-only w-full px-5 py-4 border border-gray-200 rounded-l-2xl focus:outline-none focus:border-primary-500 focus:ring-4 focus:ring-primary-50 shadow-sm transition-all font-medium">
+                      <button
+                        class="mic-btn flex items-center justify-center px-4 bg-gray-50 border border-l-0 border-gray-200 rounded-r-2xl hover:bg-white transition-colors"
+                        type="button" data-target="father_first_name">
+                        <span class="text-xl">🎤</span>
+                      </button>
+                    </div>
+                  </div>
+                  <div class="relative">
+                    <label id="panLabelFatherMiddleName"
+                      class="block text-xs font-black text-gray-500 uppercase tracking-widest mb-3">Father's Middle
+                      Name</label>
+                    <div class="flex group relative">
+                      <input type="text" name="father_middle_name" id="father_middle_name"
+                        class="alpha-only w-full px-5 py-4 border border-gray-200 rounded-l-2xl focus:outline-none focus:border-primary-500 focus:ring-4 focus:ring-primary-50 shadow-sm transition-all font-medium">
+                      <button
+                        class="mic-btn flex items-center justify-center px-4 bg-gray-50 border border-l-0 border-gray-200 rounded-r-2xl hover:bg-white transition-colors"
+                        type="button" data-target="father_middle_name">
+                        <span class="text-xl">🎤</span>
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- DOB & Gender -->
+            <div class="relative">
+              <label id="panLabelDOB" class="block text-xs font-black text-gray-500 uppercase tracking-widest mb-3">Date
+                of Birth <span class="text-danger-600">*</span></label>
+              <div class="flex group relative">
+                <input type="date" name="dob" id="dob"
+                  class="w-full px-5 py-4 border border-gray-200 rounded-l-2xl focus:outline-none focus:border-primary-500 focus:ring-4 focus:ring-primary-50 shadow-sm transition-all font-medium">
+                <button
+                  class="mic-btn flex items-center justify-center px-4 bg-gray-50 border border-l-0 border-gray-200 rounded-r-2xl hover:bg-white transition-colors"
+                  type="button" data-target="dob">
+                  <span class="text-xl">🎤</span>
+                </button>
+              </div>
+              <span class="error-message text-[10px] text-danger-600 mt-2 block font-bold" id="error_dob"></span>
+            </div>
+
+            <div class="relative">
+              <label id="panLabelGender"
+                class="block text-xs font-black text-gray-500 uppercase tracking-widest mb-3">Gender <span
+                  class="text-danger-600">*</span></label>
+              <div class="flex group relative">
+                <select name="gender" id="gender"
+                  class="w-full px-5 py-4 border border-gray-200 rounded-l-2xl focus:outline-none focus:border-primary-500 focus:ring-4 focus:ring-primary-50 shadow-sm transition-all font-medium">
+                  <option value="">Select Gender</option>
+                  <option>Male</option>
+                  <option>Female</option>
+                  <option>Transgender</option>
+                </select>
+                <button
+                  class="mic-btn flex items-center justify-center px-4 bg-gray-50 border border-l-0 border-gray-200 rounded-r-2xl hover:bg-white transition-colors"
+                  type="button" data-target="gender">
+                  <span class="text-xl">🎤</span>
+                </button>
+              </div>
+              <span class="error-message text-[10px] text-danger-600 mt-2 block font-bold" id="error_gender"></span>
+            </div>
+
+          </div>
+        </div>
+
+        <!-- Step 2: Address Details -->
+        <div class="form-step-content p-10" data-step="2">
+          <div class="flex items-center space-x-6 mb-10">
+            <div class="w-16 h-16 bg-amber-50 rounded-2xl flex items-center justify-center text-amber-600 shadow-sm">
+              <i class="fas fa-map-location-dot text-2xl"></i>
+            </div>
+            <div>
+              <h3 id="panStep2Title" class="text-2xl font-black text-gray-900 tracking-tight">Address Information</h3>
+              <p id="panStep2Sub" class="text-gray-500 font-medium">Where should we reach you?</p>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+            <div class="md:col-span-2">
+              <label id="panLabelCommunicationAddress"
+                class="block text-xs font-black text-gray-500 uppercase tracking-widest mb-4">Communication
+                Address</label>
+              <div class="flex space-x-4">
+                <label
+                  class="flex-1 relative flex items-center p-4 bg-gray-50 rounded-2xl border border-gray-100 cursor-pointer hover:bg-white hover:border-primary-200 transition-all">
+                  <input type="radio" name="comm_addr" value="Residential" checked
+                    class="w-5 h-5 text-primary-600 border-gray-300">
+                  <span id="panCommRes" class="ml-3 text-sm font-bold text-gray-700">Residential</span>
+                </label>
+                <label
+                  class="flex-1 relative flex items-center p-4 bg-gray-50 rounded-2xl border border-gray-100 cursor-pointer hover:bg-white hover:border-primary-200 transition-all">
+                  <input type="radio" name="comm_addr" value="Office" class="w-5 h-5 text-primary-600 border-gray-300">
+                  <span id="panCommOff" class="ml-3 text-sm font-bold text-gray-700">Office</span>
+                </label>
+              </div>
+            </div>
+
+            <div class="relative">
+              <label id="panLabelFlat"
+                class="block text-xs font-black text-gray-500 uppercase tracking-widest mb-3">Flat / Block / Door No.
+                <span class="text-danger-600">*</span></label>
+              <div class="flex group relative">
+                <input type="text" name="res_flat" id="res_flat" placeholder="Enter house details"
+                  class="w-full px-5 py-4 border border-gray-200 rounded-l-2xl focus:outline-none focus:border-primary-500 focus:ring-4 focus:ring-primary-50 shadow-sm transition-all font-medium">
+                <button
+                  class="mic-btn flex items-center justify-center px-4 bg-gray-50 border border-l-0 border-gray-200 rounded-r-2xl hover:bg-white transition-colors"
+                  type="button" data-target="res_flat">
+                  <span class="text-xl">🎤</span>
+                </button>
+              </div>
+              <span class="error-message text-[10px] text-danger-600 mt-2 block font-bold" id="error_res_flat"></span>
+            </div>
+
+            <div class="relative">
+              <label id="panLabelBuilding"
+                class="block text-xs font-black text-gray-500 uppercase tracking-widest mb-3">Premises / Building /
+                Village</label>
+              <div class="flex group relative">
+                <input type="text" name="res_building" id="res_building"
+                  class="w-full px-5 py-4 border border-gray-200 rounded-l-2xl focus:outline-none focus:border-primary-500 focus:ring-4 focus:ring-primary-50 shadow-sm transition-all font-medium">
+                <button
+                  class="mic-btn flex items-center justify-center px-4 bg-gray-50 border border-l-0 border-gray-200 rounded-r-2xl hover:bg-white transition-colors"
+                  type="button" data-target="res_building">
+                  <span class="text-xl">🎤</span>
+                </button>
+              </div>
+            </div>
+
+            <div class="relative">
+              <label id="panLabelRoad"
+                class="block text-xs font-black text-gray-500 uppercase tracking-widest mb-3">Road / Street /
+                Lane</label>
+              <div class="flex group relative">
+                <input type="text" name="res_road" id="res_road"
+                  class="w-full px-5 py-4 border border-gray-200 rounded-l-2xl focus:outline-none focus:border-primary-500 focus:ring-4 focus:ring-primary-50 shadow-sm transition-all font-medium">
+                <button
+                  class="mic-btn flex items-center justify-center px-4 bg-gray-50 border border-l-0 border-gray-200 rounded-r-2xl hover:bg-white transition-colors"
+                  type="button" data-target="res_road">
+                  <span class="text-xl">🎤</span>
+                </button>
+              </div>
+            </div>
+
+            <div class="relative">
+              <label id="panLabelArea"
+                class="block text-xs font-black text-gray-500 uppercase tracking-widest mb-3">Area / Locality</label>
+              <div class="flex group relative">
+                <input type="text" name="res_area" id="res_area"
+                  class="w-full px-5 py-4 border border-gray-200 rounded-l-2xl focus:outline-none focus:border-primary-500 focus:ring-4 focus:ring-primary-50 shadow-sm transition-all font-medium">
+                <button
+                  class="mic-btn flex items-center justify-center px-4 bg-gray-50 border border-l-0 border-gray-200 rounded-r-2xl hover:bg-white transition-colors"
+                  type="button" data-target="res_area">
+                  <span class="text-xl">🎤</span>
+                </button>
+              </div>
+            </div>
+
+            <div class="relative">
+              <label id="panLabelTown"
+                class="block text-xs font-black text-gray-500 uppercase tracking-widest mb-3">Town / City / District
+                <span class="text-danger-600">*</span></label>
+              <div class="flex group relative">
+                <input type="text" name="res_town" id="res_town" placeholder="Enter town/city"
+                  class="w-full px-5 py-4 border border-gray-200 rounded-l-2xl focus:outline-none focus:border-primary-500 focus:ring-4 focus:ring-primary-50 shadow-sm transition-all font-medium">
+                <button
+                  class="mic-btn flex items-center justify-center px-4 bg-gray-50 border border-l-0 border-gray-200 rounded-r-2xl hover:bg-white transition-colors"
+                  type="button" data-target="res_town">
+                  <span class="text-xl">🎤</span>
+                </button>
+              </div>
+              <span class="error-message text-[10px] text-danger-600 mt-2 block font-bold" id="error_res_town"></span>
+            </div>
+
+            <!-- State/District using Premium Dropdown -->
+            <div class="relative">
+              <label id="panLabelState"
+                class="block text-xs font-black text-gray-500 uppercase tracking-widest mb-3">State <span
+                  class="text-danger-600">*</span></label>
+              <div class="flex group relative">
+                <select id="stateSelect" name="res_state" class="hidden">
+                  <option value="">Select State</option>
+                </select>
+                <div id="stateDropdown" class="w-full relative">
+                  <button type="button" id="stateBtn"
+                    class="w-full px-5 py-4 border border-gray-200 rounded-l-2xl bg-white text-left shadow-sm font-medium focus:outline-none focus:border-primary-500 focus:ring-4 focus:ring-primary-50 transition-all">Select
+                    State</button>
+                  <div id="stateMenu"
+                    class="hidden absolute z-[60] mt-1 w-full bg-white border border-gray-200 rounded-2xl shadow-premium overflow-hidden">
+                    <input type="text" id="stateSearch" placeholder="Search state..."
+                      class="w-full px-3 py-2 border-b outline-none text-sm font-medium">
+                    <ul id="stateOptions" class="max-h-40 overflow-y-auto text-sm font-medium"></ul>
+                  </div>
+                </div>
+                <button
+                  class="mic-btn flex items-center justify-center px-4 bg-gray-50 border border-l-0 border-gray-200 rounded-r-2xl hover:bg-white transition-colors"
+                  type="button" data-target="stateSelect">
+                  <span class="text-xl">🎤</span>
+                </button>
+              </div>
+              <span class="error-message text-[10px] text-danger-600 mt-2 block font-bold" id="error_res_state"></span>
+            </div>
+
+            <div class="relative">
+              <label id="panLabelPIN" class="block text-xs font-black text-gray-500 uppercase tracking-widest mb-3">PIN
+                Code <span class="text-danger-600">*</span></label>
+              <div class="flex group relative">
+                <input type="text" name="res_pin" id="res_pin" maxlength="6" placeholder="6 digits"
+                  class="w-full px-5 py-4 border border-gray-200 rounded-l-2xl focus:outline-none focus:border-primary-500 focus:ring-4 focus:ring-primary-50 shadow-sm transition-all font-medium">
+                <button
+                  class="mic-btn flex items-center justify-center px-4 bg-gray-50 border border-l-0 border-gray-200 rounded-r-2xl hover:bg-white transition-colors"
+                  type="button" data-target="res_pin">
+                  <span class="text-xl">🎤</span>
+                </button>
+              </div>
+              <span class="error-message text-[10px] text-danger-600 mt-2 block font-bold" id="error_res_pin"></span>
+            </div>
+
+          </div>
+        </div>
+
+        <!-- Step 3: Identity & Contact -->
+        <div class="form-step-content p-10" data-step="3">
+          <div class="flex items-center space-x-6 mb-10">
+            <div
+              class="w-16 h-16 bg-emerald-50 rounded-2xl flex items-center justify-center text-emerald-600 shadow-sm">
+              <i class="fas fa-id-card text-2xl"></i>
+            </div>
+            <div>
+              <h3 id="panStep3Title" class="text-2xl font-black text-gray-900 tracking-tight">Identity & Contact</h3>
+              <p id="panStep3Sub" class="text-gray-500 font-medium">Verification and contact details</p>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+            <div class="relative">
+              <label id="panLabelMobile"
+                class="block text-xs font-black text-gray-500 uppercase tracking-widest mb-3">Mobile Number <span
+                  class="text-danger-600">*</span></label>
+              <div class="flex group relative">
+                <input type="text" name="phone" id="phone" maxlength="10" placeholder="10 Digit Mobile"
+                  value="{{ user_data.mobile | default('') }}"
+                  class="w-full px-5 py-4 border border-gray-200 rounded-l-2xl focus:outline-none focus:border-primary-500 focus:ring-4 focus:ring-primary-50 shadow-sm transition-all font-medium">
+                <button
+                  class="mic-btn flex items-center justify-center px-4 bg-gray-50 border border-l-0 border-gray-200 rounded-r-2xl hover:bg-white transition-colors"
+                  type="button" data-target="phone">
+                  <span class="text-xl">🎤</span>
+                </button>
+              </div>
+              <span class="error-message text-[10px] text-danger-600 mt-2 block font-bold" id="error_phone"></span>
+            </div>
+
+            <div class="relative">
+              <label id="panLabelEmail"
+                class="block text-xs font-black text-gray-500 uppercase tracking-widest mb-3">Email Address <span
+                  class="text-danger-600">*</span></label>
+              <div class="flex group relative">
+                <input type="email" name="email" id="email" placeholder="email@example.com"
+                  class="w-full px-5 py-4 border border-gray-200 rounded-l-2xl focus:outline-none focus:border-primary-500 focus:ring-4 focus:ring-primary-50 shadow-sm transition-all font-medium">
+                <button
+                  class="mic-btn flex items-center justify-center px-4 bg-gray-50 border border-l-0 border-gray-200 rounded-r-2xl hover:bg-white transition-colors"
+                  type="button" data-target="email">
+                  <span class="text-xl">🎤</span>
+                </button>
+              </div>
+              <span class="error-message text-[10px] text-danger-600 mt-2 block font-bold" id="error_email"></span>
+            </div>
+
+            <div class="md:col-span-2">
+              <div class="p-8 bg-gray-50/50 rounded-[2rem] border border-gray-100">
+                <h4 class="text-sm font-black text-gray-400 uppercase tracking-widest mb-6 flex items-center">
+                  <i class="fas fa-file-invoice mr-2 text-primary-500"></i> <span id="panLabelProofDocsHeader">Proof
+                    Documents & Aadhaar</span>
+                </h4>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                  <div class="relative">
+                    <label id="panLabelPoI"
+                      class="block text-xs font-black text-gray-500 uppercase tracking-widest mb-3">Proof of
+                      Identity (PoI) <span class="text-danger-600">*</span></label>
+                    <div class="flex group relative">
+                      <select name="poi_type" id="poi_type"
+                        class="w-full px-5 py-4 border border-gray-200 rounded-l-2xl focus:outline-none focus:border-primary-500 focus:ring-4 focus:ring-primary-50 shadow-sm transition-all font-medium">
+                        <option value="">Select Proof of Identity</option>
+                        <option>Aadhaar Card</option>
+                        <option>Voter ID</option>
+                        <option>Passport</option>
+                        <option>Driving License</option>
+                      </select>
+                      <button
+                        class="mic-btn flex items-center justify-center px-4 bg-gray-50 border border-l-0 border-gray-200 rounded-r-2xl hover:bg-white transition-colors"
+                        type="button" data-target="poi_type">
+                        <span class="text-xl">🎤</span>
+                      </button>
+                    </div>
+                    <span class="error-message text-[10px] text-danger-600 mt-2 block font-bold"
+                      id="error_poi_type"></span>
+                  </div>
+                  <div class="relative">
+                    <label id="panLabelPoINumber"
+                      class="block text-xs font-black text-gray-500 uppercase tracking-widest mb-3">PoI Number
+                      <span class="text-danger-600">*</span></label>
+                    <div class="flex group relative">
+                      <input type="text" name="poi_number" id="poi_number" placeholder="Enter ID Number"
+                        class="w-full px-5 py-4 border border-gray-200 rounded-l-2xl focus:outline-none focus:border-primary-500 focus:ring-4 focus:ring-primary-50 shadow-sm transition-all font-medium">
+                      <button
+                        class="mic-btn flex items-center justify-center px-4 bg-gray-50 border border-l-0 border-gray-200 rounded-r-2xl hover:bg-white transition-colors"
+                        type="button" data-target="poi_number">
+                        <span class="text-xl">🎤</span>
+                      </button>
+                    </div>
+                    <span class="error-message text-[10px] text-danger-600 mt-2 block font-bold"
+                      id="error_poi_number"></span>
+                  </div>
+                  <div class="relative">
+                    <label id="panLabelPoA"
+                      class="block text-xs font-black text-gray-500 uppercase tracking-widest mb-3">Proof of
+                      Address (PoA) <span class="text-danger-600">*</span></label>
+                    <div class="flex group relative">
+                      <select name="poa_type" id="poa_type"
+                        class="w-full px-5 py-4 border border-gray-200 rounded-l-2xl focus:outline-none focus:border-primary-500 focus:ring-4 focus:ring-primary-50 shadow-sm transition-all font-medium">
+                        <option value="">Select Proof of Address</option>
+                        <option>Aadhaar Card</option>
+                        <option>Passport</option>
+                        <option>Voter ID</option>
+                        <option>Utility Bill</option>
+                      </select>
+                      <button
+                        class="mic-btn flex items-center justify-center px-4 bg-gray-50 border border-l-0 border-gray-200 rounded-r-2xl hover:bg-white transition-colors"
+                        type="button" data-target="poa_type">
+                        <span class="text-xl">🎤</span>
+                      </button>
+                    </div>
+                    <span class="error-message text-[10px] text-danger-600 mt-2 block font-bold"
+                      id="error_poa_type"></span>
+                  </div>
+                  <div class="relative">
+                    <label id="panLabelAadhaarNumber"
+                      class="block text-xs font-black text-gray-500 uppercase tracking-widest mb-3">Aadhaar Number
+                      <span class="text-danger-600">*</span></label>
+                    <div class="flex group relative">
+                      <input type="text" name="aadhaar" id="aadhaar" maxlength="12" placeholder="12 Digit Aadhaar"
+                        value="{{ user_data.aadhaar | default('') }}"
+                        class="w-full px-5 py-4 border border-gray-200 rounded-l-2xl focus:outline-none focus:border-primary-500 focus:ring-4 focus:ring-primary-50 shadow-sm transition-all font-medium">
+                      <button
+                        class="mic-btn flex items-center justify-center px-4 bg-gray-50 border border-l-0 border-gray-200 rounded-r-2xl hover:bg-white transition-colors"
+                        type="button" data-target="aadhaar">
+                        <span class="text-xl">🎤</span>
+                      </button>
+                    </div>
+                    <span class="error-message text-[10px] text-danger-600 mt-2 block font-bold"
+                      id="error_aadhaar"></span>
+                  </div>
+                  <div class="relative md:col-span-2">
+                    <label id="panLabelAadhaarName"
+                      class="block text-xs font-black text-gray-500 uppercase tracking-widest mb-3">Name as per
+                      Aadhaar <span class="text-danger-600">*</span></label>
+                    <div class="flex group relative">
+                      <input type="text" name="aadhaar_name" id="aadhaar_name" placeholder="Exact match"
+                        class="w-full px-5 py-4 border border-gray-200 rounded-l-2xl focus:outline-none focus:border-primary-500 focus:ring-4 focus:ring-primary-50 shadow-sm transition-all font-medium">
+                      <button
+                        class="mic-btn flex items-center justify-center px-4 bg-gray-50 border border-l-0 border-gray-200 rounded-r-2xl hover:bg-white transition-colors"
+                        type="button" data-target="aadhaar_name">
+                        <span class="text-xl">🎤</span>
+                      </button>
+                    </div>
+                    <span class="error-message text-[10px] text-danger-600 mt-2 block font-bold"
+                      id="error_aadhaar_name"></span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="relative md:col-span-2">
+              <label
+                class="flex items-start p-6 bg-primary-50 rounded-[2rem] border border-primary-100 cursor-pointer group">
+                <input type="checkbox" name="aadhaar_consent" id="aadhaar_consent"
+                  class="mt-1.5 w-6 h-6 rounded-lg text-primary-500 focus:ring-offset-primary-600">
+                <span id="panAadhaarConsent"
+                  class="ml-4 text-sm font-bold text-gray-700 leading-relaxed uppercase tracking-tighter italic">I
+                  hereby give my consent for Aadhaar authentication for the purpose of PAN allotment.</span>
+              </label>
+              <span class="error-message text-[10px] text-danger-600 mt-2 block font-bold"
+                id="error_aadhaar_consent"></span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Step 4: Other Details -->
+        <div class="form-step-content p-10" data-step="4" x-init="setTimeout(() => { if(typeof applyLanguage === 'function') applyLanguage(); }, 100)">
+          <div class="flex items-center space-x-6 mb-10">
+            <div class="w-16 h-16 bg-purple-50 rounded-2xl flex items-center justify-center text-purple-600 shadow-sm">
+              <i class="fas fa-hand-holding-dollar text-2xl"></i>
+            </div>
+            <div>
+              <h3 id="panStep4Title" class="text-2xl font-black text-gray-900 tracking-tight">Income & Representative
+              </h3>
+              <p id="panStep4Sub" class="text-gray-500 font-medium">Income source and legal representative</p>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+            <div class="md:col-span-2">
+              <div class="flex items-center justify-between mb-4">
+                <label id="panLabelIncomeSource"
+                  class="block text-xs font-black text-gray-500 uppercase tracking-widest font-black">Source of
+                  Income <span class="text-danger-600">*</span></label>
+                <button
+                  class="mic-btn flex items-center justify-center w-10 h-10 bg-gray-50 border border-gray-200 rounded-xl hover:bg-white transition-colors"
+                  type="button" data-target="income_source_voice">
+                  <span class="text-lg">🎤</span>
+                </button>
+              </div>
+              <!-- Hidden input for voice targeting -->
+              <input type="hidden" id="income_source_voice" name="income_source_voice">
+              <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4">
+                <template
+                  x-for="inc in [{id:'panIncSalary',val:'Salary', label:'Salary'}, {id:'panIncBusiness', val:'Business', label:'Business'}, {id:'panIncCapital', val:'Capital Gains', label:'Capital'}, {id:'panIncOther', val:'Other Sources', label:'Others'}, {id:'panIncNo', val:'No Income', label:'No Income'}]">
+                  <label
+                    class="relative flex items-center p-4 bg-gray-50 rounded-2xl border border-gray-100 cursor-pointer hover:bg-white hover:border-primary-200 transition-all group">
+                    <input type="checkbox" name="income_source" :value="inc.val"
+                      class="w-5 h-5 text-primary-600 border-gray-300 rounded">
+                    <span :id="inc.id" class="ml-3 text-xs font-bold text-gray-600" x-text="inc.label"></span>
+                  </label>
+                </template>
+              </div>
+              <span class="error-message text-[10px] text-danger-600 mt-2 block font-bold"
+                id="error_income_source"></span>
+            </div>
+
+            <div class="md:col-span-2 mt-4">
+              <div class="p-8 bg-gray-50/50 rounded-[2rem] border border-gray-100">
+                <h4 id="panLabelRepAssessee" class="text-sm font-black text-gray-400 uppercase tracking-widest mb-6">
+                  Representative Assessee
+                  (Optional)</h4>
+                <div class="grid grid-cols-1 md:grid-cols-1 gap-6">
+                  <div class="relative">
+                    <label id="panLabelRepName"
+                      class="block text-xs font-black text-gray-500 uppercase tracking-widest mb-3">Representative
+                      Name</label>
+                    <div class="flex group relative">
+                      <input type="text" name="rep_name" id="rep_name" placeholder="Full Name"
+                        class="w-full px-5 py-4 border border-gray-200 rounded-l-2xl focus:outline-none focus:border-primary-500 focus:ring-4 focus:ring-primary-50 shadow-sm transition-all font-medium">
+                      <button
+                        class="mic-btn flex items-center justify-center px-4 bg-gray-50 border border-l-0 border-gray-200 rounded-r-2xl hover:bg-white transition-colors"
+                        type="button" data-target="rep_name">
+                        <span class="text-xl">🎤</span>
+                      </button>
+                    </div>
+                  </div>
+                  <div class="relative">
+                    <label id="panLabelRepAddress"
+                      class="block text-xs font-black text-gray-500 uppercase tracking-widest mb-3">Representative
+                      Address</label>
+                    <div class="flex group relative">
+                      <input type="text" name="rep_address" id="rep_address" placeholder="Address"
+                        class="w-full px-5 py-4 border border-gray-200 rounded-l-2xl focus:outline-none focus:border-primary-500 focus:ring-4 focus:ring-primary-50 shadow-sm transition-all font-medium">
+                      <button
+                        class="mic-btn flex items-center justify-center px-4 bg-gray-50 border border-l-0 border-gray-200 rounded-r-2xl hover:bg-white transition-colors"
+                        type="button" data-target="rep_address">
+                        <span class="text-xl">🎤</span>
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+          </div>
+        </div>
+
+        <!-- Step 5: Uploads & Declaration -->
+        <div class="form-step-content p-10" data-step="5">
+          <div class="flex items-center space-x-6 mb-10">
+            <div class="w-16 h-16 bg-rose-50 rounded-2xl flex items-center justify-center text-rose-600 shadow-sm">
+              <i class="fas fa-file-shield text-2xl"></i>
+            </div>
+            <div>
+              <h3 id="panStep5Title" class="text-2xl font-black text-gray-900 tracking-tight">Finish & Submit</h3>
+              <p id="panStep5Sub" class="text-gray-500 font-medium">Finalize your application</p>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+            <div class="md:col-span-2">
+              <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                <template
+                  x-for="file in [{id:'photo', label:'Photograph'}, {id:'sign', label:'Signature'}, {id:'poi', label:'Identity Proof'}]">
+                  <div class="relative group">
+                    <label :id="'panLabelUpload_' + file.id" class="block text-xs font-black text-gray-500 uppercase tracking-widest mb-3"></label>
+                    <label
+                      class="flex flex-col items-center justify-center w-full h-32 px-4 transition bg-white border-2 border-gray-200 border-dashed rounded-2xl appearance-none cursor-pointer hover:border-primary-400 focus:outline-none">
+                      <span class="flex items-center space-x-2">
+                        <i class="fas fa-cloud-upload-alt text-gray-400 group-hover:text-primary-500"></i>
+                        <span class="pan-select-file-text font-medium text-gray-600">Select file</span>
+                      </span>
+                      <input type="file" :name="'upload_'+file.id" class="hidden">
+                    </label>
+                  </div>
+                </template>
+              </div>
+            </div>
+
+            <div class="md:col-span-2">
+              <div
+                class="p-8 bg-primary-600 rounded-[2.5rem] text-white shadow-xl shadow-primary-200 relative overflow-hidden">
+                <i class="fas fa-quote-right absolute top-8 right-8 text-white/10 text-6xl"></i>
+                <h4 id="panLabelDeclHeader" class="text-xl font-black mb-6">Final Declaration</h4>
+                <label class="flex items-start cursor-pointer group mb-8">
+                  <input type="checkbox" id="declaration" name="declaration"
+                    class="mt-1.5 w-6 h-6 rounded-lg text-primary-500 focus:ring-offset-primary-600">
+                  <span id="panDeclText" class="ml-4 text-sm font-bold leading-relaxed text-blue-50">
+                    I/We have enclosed all required documents. I hereby declare that whatever is stated above is true to
+                    the best of my knowledge and belief.
+                  </span>
+                </label>
+                <span class="error-message text-[10px] text-danger-300 mt-[-2rem] mb-4 block font-bold"
+                  id="error_declaration"></span>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6 relative z-10">
+                  <div class="relative">
+                    <label id="panLabelDeclPlace"
+                      class="block text-[10px] font-black text-blue-200 uppercase tracking-widest mb-2">Place</label>
+                    <div class="flex group relative">
+                      <input type="text" name="decl_place" id="decl_place"
+                        class="w-full bg-white/10 border border-white/20 rounded-l-xl px-4 py-3 text-white placeholder-blue-300 focus:outline-none focus:bg-white/20 transition-all font-bold">
+                      <button
+                        class="mic-btn flex items-center justify-center px-4 border border-l-0 border-white/20 rounded-r-xl hover:bg-white/20 transition-colors text-white"
+                        type="button" data-target="decl_place">
+                        <span class="text-xl">🎤</span>
+                      </button>
+                    </div>
+                    <span class="error-message text-[10px] text-danger-300 mt-2 block font-bold"
+                      id="error_decl_place"></span>
+                  </div>
+                  <div class="relative">
+                    <label id="panLabelDeclDate"
+                      class="block text-[10px] font-black text-blue-200 uppercase tracking-widest mb-2">Date</label>
+                    <div class="flex group relative">
+                      <input type="date" name="decl_date" id="decl_date"
+                        class="w-full bg-white/10 border border-white/20 rounded-l-xl px-4 py-3 text-white focus:outline-none focus:bg-white/20 transition-all font-bold flex-1"
+                        style="color-scheme: dark;">
+                      <button
+                        class="mic-btn flex items-center justify-center px-4 border border-l-0 border-white/20 rounded-r-xl hover:bg-white/20 transition-colors text-white"
+                        type="button" data-target="decl_date">
+                        <span class="text-xl">🎤</span>
+                      </button>
+                    </div>
+                    <span class="error-message text-[10px] text-danger-300 mt-2 block font-bold"
+                      id="error_decl_date"></span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Footer Navigation -->
+        <div class="px-10 py-8 bg-gray-50/50 border-t border-gray-100 flex items-center justify-between">
+          <button type="button" id="prevBtn"
+            class="hidden items-center space-x-3 px-8 py-4 bg-white border border-gray-200 text-gray-700 font-black rounded-2xl hover:bg-gray-50 transition-all hover:shadow-md active:scale-95">
+            <i class="fas fa-chevron-left text-primary-600"></i>
+            <span id="panPrevText">PREVIOUS</span>
+          </button>
+
+          <div class="flex items-center space-x-2 text-gray-300 mx-auto" id="footer-steps">
+            <div class="w-2 h-2 rounded-full bg-primary-600 scale-125"></div>
+            <div class="w-8 h-[2px] bg-gray-100"></div>
+            <div class="w-2 h-2 rounded-full bg-gray-200"></div>
+            <div class="w-8 h-[2px] bg-gray-100"></div>
+            <div class="w-2 h-2 rounded-full bg-gray-200"></div>
+            <div class="w-8 h-[2px] bg-gray-100"></div>
+            <div class="w-2 h-2 rounded-full bg-gray-200"></div>
+            <div class="w-8 h-[2px] bg-gray-100"></div>
+            <div class="w-2 h-2 rounded-full bg-gray-200"></div>
+          </div>
+
+          <div class="flex items-center space-x-4">
+            <button type="button" id="nextBtn"
+              class="flex items-center space-x-3 px-10 py-4 bg-primary-600 text-white font-black rounded-2xl hover:bg-primary-700 transition-all shadow-lg shadow-primary-200 hover:-translate-y-0.5 active:scale-95">
+              <span id="panBtnNext">NEXT STEP</span>
+              <i class="fas fa-chevron-right text-white/50"></i>
+            </button>
+
+            <button type="button" id="submitFinalBtn" style="display:none;"
+              class="flex items-center space-x-3 px-10 py-4 bg-emerald-600 text-white font-black rounded-2xl hover:bg-emerald-700 transition-all shadow-lg shadow-emerald-200 hover:-translate-y-0.5 active:scale-95">
+              <span id="panSubmitText">REVIEW & SUBMIT</span>
+              <i class="fas fa-check-circle text-white/50"></i>
+            </button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div> <!-- Closing main container from line 180 -->
+
+  <!-- Review Modal -->
+  <div id="reviewModal"
+    class="fixed inset-0 bg-gray-900/60 backdrop-blur-sm hidden z-[200] items-center justify-center p-4">
+    <div
+      class="bg-white w-full max-w-5xl max-h-[90vh] rounded-[3rem] shadow-2xl overflow-hidden animate-fadeInSlide flex flex-col">
+      <div class="p-8 bg-primary-600 text-white flex justify-between items-center relative overflow-hidden">
+        <i class="fas fa-file-invoice absolute right-[-20px] top-[-20px] text-white/10 text-9xl"></i>
+        <div class="relative z-10">
+          <h2 id="panReviewTitle" class="text-3xl font-black tracking-tight">Final Review</h2>
+          <p id="panReviewSub" class="text-blue-100 font-medium">Verify your PAN application data</p>
+        </div>
+        <button type="button" onclick="closeReviewModal()"
+          class="w-12 h-12 flex items-center justify-center rounded-2xl bg-white/10 hover:bg-white/20 transition-all text-2xl relative z-10">&times;</button>
+      </div>
+
+      <div id="reviewContent" class="p-10 overflow-y-auto flex-grow bg-gray-50/50 custom-scrollbar"></div>
+
+      <div class="p-8 bg-white border-t border-gray-100 flex flex-wrap justify-end gap-4">
+        <button type="button" id="panReadAloudBtn" onclick="readFormAloud()"
+          class="flex items-center space-x-3 px-6 py-3.5 bg-gray-50 text-gray-700 font-bold rounded-2xl hover:bg-gray-100 transition-all">
+          <i class="fas fa-volume-high text-primary-600"></i>
+          <span>Read Aloud</span>
+        </button>
+        <button type="button" id="panStopAloudBtn" onclick="stopReadAloud()"
+          class="flex items-center space-x-3 px-6 py-3.5 bg-danger-50 text-danger-700 font-bold rounded-2xl hover:bg-danger-100 transition-all">
+          <i class="fas fa-stop"></i>
+          <span class="stop-text">Stop</span>
+        </button>
+        <button type="button" id="panDownloadPdfBtn" onclick="downloadFormPDF()"
+          class="flex items-center space-x-3 px-6 py-3.5 bg-gray-50 text-gray-700 font-bold rounded-2xl hover:bg-gray-100 transition-all">
+          <i class="fas fa-file-pdf text-danger-600"></i>
+          <span>Download PDF</span>
+        </button>
+        <button type="button" id="panFinalSubmitBtn" onclick="finalSubmitForm()"
+          class="flex items-center space-x-3 px-10 py-3.5 bg-primary-600 text-white font-black rounded-2xl hover:bg-primary-800 transition-all shadow-lg shadow-primary-200">
+          <i class="fas fa-paper-plane text-white/50"></i>
+          <span>Submit Application</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div id="toast-container" class="fixed bottom-8 right-8 z-[300] flex flex-col gap-3"></div>
+
+  <script src="/static/geoTranslate.js"></script>
+  <script src="/static/geo_names.js"></script>
+  <script src="/static/state_drop.js"></script>
+  <script src="/static/alpha.js"></script>
+  <script src="/static/pan_validate.js"></script>
+  <script src="/static/nextbtn.js"></script>
+  <script src="/static/geo_names.js"></script>
+  <script src="/static/geoTranslate.js"></script>
+  <script src="/static/state_drop.js"></script>
+  <script src="/static/voice_recognition.js"></script>
+  <script src="/static/clear_all.js"></script>
+  <script src="/static/lang.js?v=1779964398.2903962"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+
+  <script>
+    window.activeFormId = "panForm";
+
+    function showToast(message, type = "success") {
+      const container = document.getElementById('toast-container');
+      const toast = document.createElement('div');
+      const icon = type === 'success' ? 'fa-check-circle' : 'fa-exclamation-circle';
+      const bgColor = type === 'success' ? 'bg-emerald-600' : 'bg-rose-600';
+
+      toast.className = `${bgColor} text-white px-6 py-4 rounded-2xl shadow-xl flex items-center space-x-3 animate-fadeIn transition-all duration-300 transform translate-y-0`;
+      toast.innerHTML = `<i class="fas ${icon} text-xl"></i><span class="font-bold">${message}</span>`;
+
+      container.appendChild(toast);
+      setTimeout(() => {
+        toast.classList.add('opacity-0', 'translate-y-2');
+        setTimeout(() => toast.remove(), 300);
+      }, 3000);
+    }
+
+    function updatePrintedName() {
+      if (document.getElementById('modify_printed_name')?.checked) return;
+      const last = document.getElementById('last_name')?.value || '';
+      const first = document.getElementById('first_name')?.value || '';
+      const middle = document.getElementById('middle_name')?.value || '';
+      const full = [first, middle, last].filter(Boolean).join(' ');
+      const pInput = document.getElementById('printed_name');
+      if (pInput) pInput.value = full.toUpperCase();
+    }
+
+    ['last_name', 'first_name', 'middle_name'].forEach(id => {
+      document.getElementById(id)?.addEventListener('input', updatePrintedName);
+    });
+
+    document.getElementById('modify_printed_name')?.addEventListener('change', function () {
+      const pInput = document.getElementById('printed_name');
+      if (!pInput) return;
+      pInput.readOnly = !this.checked;
+      if (this.checked) pInput.classList.remove('bg-gray-50/50');
+      else pInput.classList.add('bg-gray-50/50');
+    });
+
+    // Aadhaar Sync Logic for PoI
+    function syncAadhaarToPoI() {
+      const poiSelect = document.getElementById('poi_type');
+      const aadhaarVal = document.getElementById('aadhaar')?.value;
+      const poiNumInput = document.getElementById('poi_number');
+      
+      if (!poiSelect || !poiNumInput) return;
+
+      const selectedOption = poiSelect.options[poiSelect.selectedIndex];
+      if (!selectedOption) return;
+
+      const txt = selectedOption.textContent.trim();
+      const orig = selectedOption.dataset.original || "";
+      
+      // Broad check for Aadhaar in English, Hindi, or Marathi
+      const isAadhaar = /aadhaar|आधार/i.test(txt) || /aadhaar/i.test(orig);
+
+      if (isAadhaar) {
+        poiNumInput.value = aadhaarVal || '';
+        // Trigger input event for validation/progress tracking
+        poiNumInput.dispatchEvent(new Event('input', { bubbles: true }));
+      }
+    }
+
+    document.getElementById('poi_type')?.addEventListener('change', syncAadhaarToPoI);
+    document.getElementById('aadhaar')?.addEventListener('input', syncAadhaarToPoI);
+    
+    // Auto-trigger logic on page load if fields are pre-filled
+    window.addEventListener('DOMContentLoaded', () => {
+      setTimeout(() => {
+        updatePrintedName();
+        syncAadhaarToPoI();
+      }, 100);
+    });
+
+    // OCR Integration
+    document.getElementById("ocrBtn")?.addEventListener("click", () => document.getElementById("ocrInput").click());
+    document.getElementById("ocrInput")?.addEventListener("change", async function () {
+      const file = this.files[0];
+      if (!file) return;
+
+      showToast(getValMsg('scanning', "Scanning Document..."), "success");
+      const btn = document.getElementById("ocrBtn");
+      btn.disabled = true;
+
+      try {
+        const formData = new FormData();
+        formData.append("image", file);
+        formData.append("target_lang", document.getElementById("languageSelect")?.value || 'en');
+
+        const res = await fetch("/api/ocr", { method: "POST", body: formData });
+        const data = await res.json();
+
+        if (data.full_name) {
+          const parts = data.full_name.trim().split(' ');
+          if (parts.length === 1) {
+            document.getElementById('last_name').value = parts[0];
+          } else if (parts.length > 1) {
+            document.getElementById('first_name').value = parts[0];
+            document.getElementById('last_name').value = parts[parts.length - 1];
+            if (parts.length > 2) document.getElementById('middle_name').value = parts.slice(1, -1).join(' ');
+          }
+          updatePrintedName();
+        }
+        if (data.dob) {
+          const p = data.dob.split("/");
+          document.getElementById("dob").value = p.length === 3 ? `${p[2]}-${p[1]}-${p[0]}` : data.dob;
+        }
+        if (data.aadhaar) document.getElementById('aadhaar').value = data.aadhaar;
+        if (data.gender) document.getElementById('gender').value = data.gender;
+        
+        syncAadhaarToPoI();
+
+        showToast(getValMsg('scan_complete', "Scan Complete"));
+        if (typeof window.refreshPanErrors === 'function') window.refreshPanErrors();
+      } catch (e) {
+        showToast(getValMsg('scan_failed', "Scan Failed"), "error");
+      } finally {
+        btn.disabled = false;
+        if (typeof setupOcrPhotoViewer === 'function') setupOcrPhotoViewer(file, "ocrBtn");
+        this.value = '';
+      }
+    });
+
+  </script>
+</body>
+
+</html>

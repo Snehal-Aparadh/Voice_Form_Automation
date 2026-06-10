@@ -1,0 +1,1445 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>GATE Exam Registration | AI Form Filler</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            primary: {
+              50: '#eff6ff',
+              100: '#dbeafe',
+              200: '#bfdbfe',
+              300: '#93c5fd',
+              400: '#60a5fa',
+              500: '#3b82f6',
+              600: '#2563eb',
+              700: '#1d4ed8',
+              800: '#1e40af',
+              900: '#1e3a8a',
+            },
+            danger: {
+              50: '#fef2f2',
+              600: '#dc2626',
+            }
+          },
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+          },
+          boxShadow: {
+            'inner-light': 'inset 0 2px 4px 0 rgba(0, 0, 0, 0.05)',
+            'premium': '0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05)',
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    .step-circle {
+      transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    .step-circle.active {
+      transform: scale(1.1);
+      box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.2);
+    }
+
+    .form-step-content {
+      animation: fadeIn 0.5s ease-out;
+    }
+
+    @keyframes fadeIn {
+      from {
+        opacity: 0;
+        transform: translateY(10px);
+      }
+
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .mic-btn.recording {
+      animation: pulse-red 1.5s infinite;
+      background-color: #fee2e2 !important;
+      border-color: #ef4444 !important;
+      color: #dc2626 !important;
+    }
+
+    @keyframes pulse-red {
+      0% {
+        transform: scale(1);
+        box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.4);
+      }
+
+      70% {
+        transform: scale(1.05);
+        box-shadow: 0 0 0 10px rgba(239, 68, 68, 0);
+      }
+
+      100% {
+        transform: scale(1);
+        box-shadow: 0 0 0 0 rgba(239, 68, 68, 0);
+      }
+    }
+
+    .glass-card {
+      background: rgba(255, 255, 255, 0.95);
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(229, 231, 235, 0.5);
+    }
+
+    select {
+      -webkit-appearance: none;
+      -moz-appearance: none;
+      appearance: none;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke='%236B7280'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='M19 9l-7 7-7-7'%3E%3C/path%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 1rem center;
+      background-size: 1.25em;
+    }
+
+    input[type=number]::-webkit-inner-spin-button,
+    input[type=number]::-webkit-outer-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+
+    input[type=number] {
+      appearance: none;
+      -moz-appearance: textfield;
+    }
+
+    .progress-fill {
+      transition: width 0.5s ease-in-out;
+    }
+  </style>
+</head>
+
+<body class="bg-gradient-to-br from-blue-50 via-white to-indigo-50 font-sans min-h-screen p-4 md:p-6 text-gray-900">
+
+  <!-- Loading Overlays -->
+  <div id="ocr-loader"
+    class="fixed inset-0 z-[300] bg-gray-900/60 backdrop-blur-sm hidden flex-center items-center justify-center">
+    <div class="bg-white p-8 rounded-[2.5rem] shadow-premium text-center animate-fadeIn">
+      <div class="w-20 h-20 border-4 border-primary-100 border-t-primary-600 rounded-full animate-spin mx-auto mb-6"></div>
+      <h3 class="text-xl font-black text-gray-900 mb-2">AI Scanning...</h3>
+      <p class="text-gray-500 font-medium">Extracting data from document</p>
+    </div>
+  </div>
+
+  <div id="voice-loader"
+    class="fixed inset-0 z-[300] bg-primary-900/20 backdrop-blur-sm hidden flex-center items-center justify-center">
+    <div class="bg-white p-8 rounded-[2.5rem] shadow-premium text-center animate-fadeIn border-2 border-primary-500">
+      <div class="relative w-24 h-24 mx-auto mb-6">
+        <div class="absolute inset-0 bg-primary-100 rounded-full animate-ping opacity-75"></div>
+        <div class="relative w-24 h-24 bg-primary-600 rounded-full flex items-center justify-center shadow-lg">
+          <i class="fas fa-microphone text-white text-3xl"></i>
+        </div>
+      </div>
+      <h3 id="recordingText" class="text-2xl font-black text-gray-900 mb-2">Listening...</h3>
+      <p id="processingText" class="text-gray-500 font-medium">Speak now to fill the form</p>
+    </div>
+  </div>
+
+  <!-- Navbar -->
+  <nav class="max-w-6xl mx-auto mb-8 flex flex-wrap items-center justify-between gap-4">
+    <div class="flex items-center space-x-3">
+      <div class="bg-primary-600 p-2.5 rounded-xl shadow-lg">
+        <i class="fas fa-user-graduate text-white text-2xl"></i>
+      </div>
+      <div>
+        <h1 id="gateNavTitle" class="text-2xl font-black text-gray-900 leading-tight tracking-tight">GATE 2026</h1>
+        <p id="gateNavSubtitle" class="text-xs text-primary-600 font-bold tracking-widest uppercase">Graduate Aptitude
+          Test in Engineering
+        </p>
+      </div>
+    </div>
+
+    <div class="flex items-center space-x-4">
+      <div class="flex items-center bg-white rounded-xl shadow-sm border border-gray-200 p-1">
+        <label for="languageSelect" class="sr-only">Language</label>
+        <div class="pl-2 pr-1 text-gray-400">
+          <i class="fas fa-language text-lg"></i>
+        </div>
+        <select id="languageSelect" 
+          class="bg-transparent border-none text-sm font-bold text-gray-700 py-1.5 pl-1 pr-8 focus:ring-0 cursor-pointer">
+          <option value="en">English</option>
+          <option value="hi">Hindi (हिन्दी)</option>
+          <option value="mr">Marathi (मराठी)</option>
+        </select>
+      </div>
+
+      <!-- Other Applicants Button -->
+      <button type="button" onclick="clearAllFields()"
+        class="bg-white hover:bg-gray-50 text-gray-700 px-5 py-2.5 rounded-xl border border-gray-200 shadow-sm flex items-center space-x-2 transition-all font-bold group">
+        <i class="fas fa-users text-primary-600 group-hover:scale-110 transition-transform"></i>
+        <span id="gateOtherApplicants" class="text-sm">Other Applicants</span>
+      </button>
+
+      <button type="button" id="refreshVoiceBtn" onclick="refreshVoiceEngine()"
+        class="w-10 h-10 bg-white rounded-full flex items-center justify-center text-gray-400 hover:text-primary-600 hover:shadow-md transition shadow-sm border border-gray-100"
+        title="Refresh Voice Engine">
+        <i class="fas fa-arrows-rotate"></i>
+      </button>
+
+      <button id="gateOcrScanBtn"
+        class="bg-white hover:bg-gray-50 text-gray-700 px-5 py-2.5 rounded-xl border border-gray-200 shadow-sm flex items-center space-x-2 transition-all font-bold group">
+        <i class="fas fa-qrcode text-primary-600 group-hover:scale-110 transition-transform"></i>
+        <span id="gateOcrScanText" class="text-sm">OCR Scan</span>
+        <input type="file" id="ocrInput" accept="image/*" class="hidden">
+      </button>
+
+      <a href="/index"
+        class="w-10 h-10 bg-white rounded-full flex items-center justify-center text-gray-400 hover:text-danger-600 hover:shadow-md transition shadow-sm border border-gray-100">
+        <i class="fas fa-times text-lg"></i>
+      </a>
+    </div>
+  </nav>
+
+  <main class="max-w-4xl mx-auto">
+    <!-- Progress Header -->
+    <div class="mb-6 flex items-end justify-between px-2">
+      <div>
+        <span id="gateRegStatus"
+          class="inline-block px-3 py-1 bg-primary-100 text-primary-700 rounded-full text-[10px] font-black uppercase tracking-widest mb-2">Registration
+          Status</span>
+        <h3 id="gateCompleteApp" class="text-xl font-bold text-gray-900">Complete Your Application</h3>
+      </div>
+      <div class="text-right">
+        <span class="text-3xl font-black text-primary-600 tabular-nums" id="completeness-percentage">0%</span>
+      </div>
+    </div>
+
+    <!-- Progress Stepper -->
+    <div class="mb-12 relative px-2">
+      <div class="absolute top-6 left-10 right-10 h-1 bg-gray-200 -z-10 rounded-full">
+        <div class="h-full bg-primary-500 w-0 progress-fill rounded-full shadow-[0_0_10px_rgba(59,130,246,0.5)]"
+          id="progress-fill"></div>
+      </div>
+
+      <div class="flex justify-between">
+        <!-- Step 1 -->
+        <div class="step flex flex-col items-center group cursor-pointer" data-step="1">
+          <div
+            class="step-circle active w-12 h-12 rounded-full border-4 border-white bg-gray-200 text-gray-500 flex items-center justify-center z-10 font-black shadow-md mb-2 transition-all">
+            1</div>
+          <span id="gateStep1Stepper"
+            class="text-[10px] font-black text-gray-400 uppercase tracking-tighter">Registration</span>
+        </div>
+        <!-- Step 2 -->
+        <div class="step flex flex-col items-center group cursor-pointer" data-step="2">
+          <div
+            class="step-circle w-12 h-12 rounded-full border-4 border-white bg-gray-200 text-gray-500 flex items-center justify-center z-10 font-black shadow-md mb-2 transition-all">
+            2</div>
+          <span id="gateStep2Stepper"
+            class="text-[10px] font-black text-gray-400 uppercase tracking-tighter">Personal</span>
+        </div>
+        <!-- Step 3 -->
+        <div class="step flex flex-col items-center group cursor-pointer" data-step="3">
+          <div
+            class="step-circle w-12 h-12 rounded-full border-4 border-white bg-gray-200 text-gray-500 flex items-center justify-center z-10 font-black shadow-md mb-2 transition-all">
+            3</div>
+          <span id="gateStep3Stepper"
+            class="text-[10px] font-black text-gray-400 uppercase tracking-tighter">Identity</span>
+        </div>
+        <!-- Step 4 -->
+        <div class="step flex flex-col items-center group cursor-pointer" data-step="4">
+          <div
+            class="step-circle w-12 h-12 rounded-full border-4 border-white bg-gray-200 text-gray-500 flex items-center justify-center z-10 font-black shadow-md mb-2 transition-all">
+            4</div>
+          <span id="gateStep4Stepper"
+            class="text-[10px] font-black text-gray-400 uppercase tracking-tighter">Academic</span>
+        </div>
+        <!-- Step 5 -->
+        <div class="step flex flex-col items-center group cursor-pointer" data-step="5">
+          <div
+            class="step-circle w-12 h-12 rounded-full border-4 border-white bg-gray-200 text-gray-500 flex items-center justify-center z-10 font-black shadow-md mb-2 transition-all">
+            5</div>
+          <span id="gateStep5Stepper" class="text-[10px] font-black text-gray-400 uppercase tracking-tighter">Exam
+            Details</span>
+        </div>
+        <!-- Step 6 -->
+        <div class="step flex flex-col items-center group cursor-pointer" data-step="6">
+          <div
+            class="step-circle w-12 h-12 rounded-full border-4 border-white bg-gray-200 text-gray-500 flex items-center justify-center z-10 font-black shadow-md mb-2 transition-all">
+            6</div>
+          <span id="gateStep6Stepper"
+            class="text-[10px] font-black text-gray-400 uppercase tracking-tighter">Finish</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Form Container -->
+    <div
+      class="glass-card rounded-[2.5rem] shadow-premium overflow-hidden transition-all duration-500 border border-white/50">
+      <form id="gateForm" action="/submit_form/gate_reg" method="POST" enctype="multipart/form-data">
+
+        <!-- Step 1: Candidate Registration -->
+        <div class="form-step-content p-8 md:p-10" data-step="1">
+          <div class="flex items-center mb-10 pb-6 border-b border-gray-100">
+            <div class="p-4 rounded-2xl bg-primary-100 text-primary-600 mr-5 shadow-inner">
+              <i class="fas fa-user-plus text-2xl"></i>
+            </div>
+            <div>
+              <h3 id="gateStep1Title" class="text-2xl font-black text-gray-900">GOAPS Account</h3>
+              <p id="gateStep1Sub" class="text-sm text-gray-500 font-medium">Create your login credentials for GATE
+                portal</p>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+            <!-- Candidate Name -->
+            <div class="relative">
+              <label class="block text-xs font-black text-gray-500 uppercase tracking-widest mb-3">First Name <span
+                  class="text-danger-600">*</span></label>
+              <div class="flex group">
+                <input type="text" name="first_name" id="first_name" placeholder="John"
+                  value="{{ user_data.first_name if user_data else '' }}"
+                  class="w-full px-5 py-4 border border-gray-200 rounded-l-2xl focus:outline-none focus:border-primary-500 focus:ring-4 focus:ring-primary-50 shadow-sm transition-all font-medium">
+                <button
+                  class="mic-btn flex items-center justify-center px-4 bg-gray-50 border border-l-0 border-gray-200 rounded-r-2xl hover:bg-white transition-colors"
+                  type="button" data-target="first_name">
+                  <span class="text-xl">🎤</span>
+                </button>
+              </div>
+            </div>
+            <div class="relative">
+              <label class="block text-xs font-black text-gray-500 uppercase tracking-widest mb-3">Middle Name</label>
+              <div class="flex">
+                <input type="text" name="middle_name" id="middle_name" placeholder="Optional"
+                  value="{{ user_data.middle_name if user_data else '' }}"
+                  class="w-full px-5 py-4 border border-gray-200 rounded-l-2xl focus:outline-none focus:border-primary-500 focus:ring-4 focus:ring-primary-50 shadow-sm transition-all font-medium">
+                <button
+                  class="mic-btn flex items-center justify-center px-4 bg-gray-50 border border-l-0 border-gray-200 rounded-r-2xl hover:bg-white transition-colors"
+                  type="button" data-target="middle_name">
+                  <span class="text-xl">🎤</span>
+                </button>
+              </div>
+            </div>
+            <div class="relative">
+              <label class="block text-xs font-black text-gray-500 uppercase tracking-widest mb-3">Last Name <span
+                  class="text-danger-600">*</span></label>
+              <div class="flex">
+                <input type="text" name="last_name" id="last_name" placeholder="Doe"
+                  value="{{ user_data.last_name if user_data else '' }}"
+                  class="w-full px-5 py-4 border border-gray-200 rounded-l-2xl focus:outline-none focus:border-primary-500 focus:ring-4 focus:ring-primary-50 shadow-sm transition-all font-medium">
+                <button
+                  class="mic-btn flex items-center justify-center px-4 bg-gray-50 border border-l-0 border-gray-200 rounded-r-2xl hover:bg-white transition-colors"
+                  type="button" data-target="last_name">
+                  <span class="text-xl">🎤</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Email & Mobile -->
+            <div class="relative md:col-span-2">
+              <label class="block text-xs font-black text-gray-500 uppercase tracking-widest mb-3">Email ID <span
+                  class="text-danger-600">*</span></label>
+              <div class="flex">
+                <input type="email" name="email_id" id="email_id" placeholder="john.doe@example.com"
+                  value="{{ user_data.email if user_data else '' }}"
+                  class="w-full px-5 py-4 border border-gray-200 rounded-l-2xl focus:outline-none focus:border-primary-500 focus:ring-4 focus:ring-primary-50 shadow-sm transition-all font-medium">
+                <button
+                  class="mic-btn flex items-center justify-center px-4 bg-gray-50 border border-l-0 border-gray-200 rounded-r-2xl hover:bg-white transition-colors"
+                  type="button" data-target="email_id">
+                  <span class="text-xl">🎤</span>
+                </button>
+              </div>
+            </div>
+            <div class="relative">
+              <label class="block text-xs font-black text-gray-500 uppercase tracking-widest mb-3">Mobile Number <span
+                  class="text-danger-600">*</span></label>
+              <div class="flex">
+                <input type="text" name="mobile_no" id="mobile_no" maxlength="10" placeholder="Starts with 6-9" oninput="this.value = this.value.replace(/\D/g, '')"
+                  value="{{ user_data.mobile if user_data else '' }}"
+                  class="w-full px-5 py-4 border border-gray-200 rounded-l-2xl focus:outline-none focus:border-primary-500 focus:ring-4 focus:ring-primary-50 shadow-sm transition-all font-medium">
+                <button
+                  class="mic-btn flex items-center justify-center px-4 bg-gray-50 border border-l-0 border-gray-200 rounded-r-2xl hover:bg-white transition-colors"
+                  type="button" data-target="mobile_no">
+                  <span class="text-xl">🎤</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Passwords -->
+            <div class="relative">
+              <label class="block text-xs font-black text-gray-500 uppercase tracking-widest mb-3">Password <span
+                  class="text-danger-600">*</span></label>
+              <div class="flex group">
+                <input type="password" name="password" id="password" placeholder="Min 8 characters"
+                  class="w-full px-5 py-4 border border-gray-200 rounded-l-2xl focus:outline-none focus:border-primary-500 focus:ring-4 focus:ring-primary-50 shadow-sm transition-all font-medium">
+                <button type="button" onclick="togglePassword('password')"
+                  class="px-4 bg-gray-50 border border-l-0 border-gray-200 rounded-r-2xl hover:bg-white transition-colors flex items-center justify-center">
+                  <i class="fas fa-eye text-gray-400"></i>
+                </button>
+              </div>
+            </div>
+            <div class="relative">
+              <label class="block text-xs font-black text-gray-500 uppercase tracking-widest mb-3">Confirm Password
+                <span class="text-danger-600">*</span></label>
+              <div class="flex group">
+                <input type="password" name="confirm_password" id="confirm_password" placeholder="Repeat password"
+                  class="w-full px-5 py-4 border border-gray-200 rounded-l-2xl focus:outline-none focus:border-primary-500 focus:ring-4 focus:ring-primary-50 shadow-sm transition-all font-medium">
+                <button type="button" onclick="togglePassword('confirm_password')"
+                  class="px-4 bg-gray-50 border border-l-0 border-gray-200 rounded-r-2xl hover:bg-white transition-colors flex items-center justify-center">
+                  <i class="fas fa-eye text-gray-400"></i>
+                </button>
+              </div>
+              <span class="error-message text-[10px] text-danger-600 mt-2 block font-bold"
+                id="error_confirm_password"></span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Step 2: Personal Details -->
+        <div class="form-step-content hidden p-8 md:p-10" data-step="2">
+          <div class="flex items-center mb-10 pb-6 border-b border-gray-100">
+            <div class="p-4 rounded-2xl bg-indigo-100 text-indigo-600 mr-5 shadow-inner">
+              <i class="fas fa-id-badge text-2xl"></i>
+            </div>
+            <div>
+              <h3 id="gateStep2Title" class="text-2xl font-black text-gray-900">Personal Details</h3>
+              <p id="gateStep2Sub" class="text-sm text-gray-500 font-medium">Enter your demographic information
+                accurately</p>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+            <!-- Full Name -->
+            <div class="relative md:col-span-2">
+              <label class="block text-xs font-black text-gray-500 uppercase tracking-widest mb-3">Full Name (As per ID)
+                <span class="text-danger-600">*</span></label>
+              <div class="flex">
+                <input type="text" name="full_name" id="full_name" placeholder="Complete legal name"
+                  value="{{ user_data.full_name if user_data else '' }}"
+                  class="w-full px-5 py-4 border border-gray-200 rounded-l-2xl focus:outline-none focus:border-primary-500 focus:ring-4 focus:ring-primary-50 shadow-sm transition-all font-medium">
+                <button
+                  class="mic-btn flex items-center justify-center px-4 bg-gray-50 border border-l-0 border-gray-200 rounded-r-2xl hover:bg-white transition-colors"
+                  type="button" data-target="full_name">
+                  <span class="text-xl">🎤</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Gender & DOB -->
+            <div class="relative">
+              <label class="block text-xs font-black text-gray-500 uppercase tracking-widest mb-3">Gender <span
+                  class="text-danger-600">*</span></label>
+              <div class="flex">
+                <select name="gender" id="gender"
+                  class="w-full px-5 py-4 border border-gray-200 rounded-l-2xl focus:outline-none focus:border-primary-500 focus:ring-4 focus:ring-primary-50 shadow-sm transition-all font-medium cursor-pointer">
+                  <option value="" id="gateSelectGender">Select Gender</option>
+                  <option value="Male">Male</option>
+                  <option value="Female">Female</option>
+                  <option value="Transgender">Transgender</option>
+                </select>
+                <button
+                  class="mic-btn flex items-center justify-center px-4 bg-gray-50 border border-l-0 border-gray-200 rounded-r-2xl hover:bg-white transition-colors"
+                  type="button" data-target="gender">
+                  <span class="text-xl">🎤</span>
+                </button>
+              </div>
+            </div>
+            <div class="relative">
+              <label class="block text-xs font-black text-gray-500 uppercase tracking-widest mb-3">Date of Birth <span
+                  class="text-danger-600">*</span></label>
+              <div class="flex">
+                <input type="date" name="dob" id="dob"
+                  class="w-full px-5 py-4 border border-gray-200 rounded-l-2xl focus:outline-none focus:border-primary-500 focus:ring-4 focus:ring-primary-50 shadow-sm transition-all font-medium">
+                <button
+                  class="mic-btn flex items-center justify-center px-4 bg-gray-50 border border-l-0 border-gray-200 rounded-r-2xl hover:bg-white transition-colors"
+                  type="button" data-target="dob">
+                  <span class="text-xl">🎤</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Nationality & Category -->
+            <div class="relative">
+              <label class="block text-xs font-black text-gray-500 uppercase tracking-widest mb-3">Nationality <span
+                  class="text-danger-600">*</span></label>
+              <div class="flex">
+                <select name="nationality" id="nationality"
+                  class="w-full px-5 py-4 border border-gray-200 rounded-l-2xl focus:outline-none focus:border-primary-500 focus:ring-4 focus:ring-primary-50 shadow-sm transition-all font-medium cursor-pointer">
+                  <option value="Indian">Indian</option>
+                  <option value="Foreign National">Foreign National</option>
+                </select>
+                <button
+                  class="mic-btn flex items-center justify-center px-4 bg-gray-50 border border-l-0 border-gray-200 rounded-r-2xl hover:bg-white transition-colors"
+                  type="button" data-target="nationality">
+                  <span class="text-xl">🎤</span>
+                </button>
+              </div>
+            </div>
+            <div class="relative">
+              <label class="block text-xs font-black text-gray-500 uppercase tracking-widest mb-3">Category <span
+                  class="text-danger-600">*</span></label>
+              <div class="flex">
+                <select name="category" id="category"
+                  class="w-full px-5 py-4 border border-gray-200 rounded-l-2xl focus:outline-none focus:border-primary-500 focus:ring-4 focus:ring-primary-50 shadow-sm transition-all font-medium cursor-pointer">
+                  <option value="General">General (GEN)</option>
+                  <option value="OBC-NCL">OBC-NCL</option>
+                  <option value="SC">SC</option>
+                  <option value="ST">ST</option>
+                  <option value="EWS">EWS</option>
+                </select>
+                <button
+                  class="mic-btn flex items-center justify-center px-4 bg-gray-50 border border-l-0 border-gray-200 rounded-r-2xl hover:bg-white transition-colors"
+                  type="button" data-target="category">
+                  <span class="text-xl">🎤</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- PwD Status -->
+            <div class="relative">
+              <label class="block text-xs font-black text-gray-500 uppercase tracking-widest mb-3">Person with
+                Disability (PwD) <span class="text-danger-600">*</span></label>
+              <div class="flex">
+                <select name="is_pwd" id="is_pwd" onchange="togglePwdType()"
+                  class="w-full px-5 py-4 border border-gray-200 rounded-l-2xl focus:outline-none focus:border-primary-500 focus:ring-4 focus:ring-primary-50 shadow-sm transition-all font-medium cursor-pointer">
+                  <option value="No">No</option>
+                  <option value="Yes">Yes</option>
+                </select>
+                <button
+                  class="mic-btn flex items-center justify-center px-4 bg-gray-50 border border-l-0 border-gray-200 rounded-r-2xl hover:bg-white transition-colors"
+                  type="button" data-target="is_pwd">
+                  <span class="text-xl">🎤</span>
+                </button>
+              </div>
+            </div>
+            <div class="relative hidden" id="pwd_type_container">
+              <label class="block text-xs font-black text-gray-500 uppercase tracking-widest mb-3">PwD Type</label>
+              <div class="flex">
+                <select name="pwd_type" id="pwd_type"
+                  class="w-full px-5 py-4 border border-gray-200 rounded-l-2xl focus:outline-none focus:border-primary-500 focus:ring-4 focus:ring-primary-50 shadow-sm transition-all font-medium cursor-pointer">
+                  <option value="" id="gateSelectDisability">Select Disability</option>
+                  <option value="Dyslexia">Dyslexia</option>
+                  <option value="Hearing Impaired">Hearing Impaired</option>
+                  <option value="Locomotor Disability">Locomotor Disability</option>
+                  <option value="Visual Impairment">Visual Impairment</option>
+                  <option value="Other">Other</option>
+                </select>
+                <button
+                  class="mic-btn flex items-center justify-center px-4 bg-gray-50 border border-l-0 border-gray-200 rounded-r-2xl hover:bg-white transition-colors"
+                  type="button" data-target="pwd_type">
+                  <span class="text-xl">🎤</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Step 3: Identification & Address -->
+        <div class="form-step-content hidden p-8 md:p-10" data-step="3">
+          <div class="flex items-center mb-10 pb-6 border-b border-gray-100">
+            <div class="p-4 rounded-2xl bg-emerald-100 text-emerald-600 mr-5 shadow-inner">
+              <i class="fas fa-map-location-dot text-2xl"></i>
+            </div>
+            <div>
+              <h3 id="gateStep3Title" class="text-2xl font-black text-gray-900">Identity & Contact</h3>
+              <p id="gateStep3Sub" class="text-sm text-gray-500 font-medium">Verify your ID and communication address
+              </p>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+            <!-- ID Details -->
+            <div class="relative">
+              <label class="block text-xs font-black text-gray-500 uppercase tracking-widest mb-3">Photo Identity
+                Document <span class="text-danger-600">*</span></label>
+              <div class="flex">
+                <select name="id_type" id="id_type"
+                  class="w-full px-5 py-4 border border-gray-200 rounded-l-2xl focus:outline-none focus:border-primary-500 focus:ring-4 focus:ring-primary-50 shadow-sm transition-all font-medium cursor-pointer">
+                  <option value="Aadhaar Card">Aadhaar Card</option>
+                  <option value="Passport">Passport</option>
+                  <option value="PAN Card">PAN Card</option>
+                  <option value="Voter ID">Voter ID</option>
+                  <option value="Driving License">Driving License</option>
+                  <option value="College ID">College ID</option>
+                </select>
+                <button
+                  class="mic-btn flex items-center justify-center px-4 bg-gray-50 border border-l-0 border-gray-200 rounded-r-2xl hover:bg-white transition-colors"
+                  type="button" data-target="id_type">
+                  <span class="text-xl">🎤</span>
+                </button>
+              </div>
+            </div>
+            <div class="relative">
+              <label class="block text-xs font-black text-gray-500 uppercase tracking-widest mb-3">ID Number <span
+                  class="text-danger-600">*</span></label>
+              <div class="flex">
+                <input type="text" name="id_number" id="id_number" placeholder="Enter ID Number"
+                  value="{{ user_data.aadhaar if user_data else '' }}"
+                  class="w-full px-5 py-4 border border-gray-200 rounded-l-2xl focus:outline-none focus:border-primary-500 focus:ring-4 focus:ring-primary-50 shadow-sm transition-all font-medium">
+                <button
+                  class="mic-btn flex items-center justify-center px-4 bg-gray-50 border border-l-0 border-gray-200 rounded-r-2xl hover:bg-white transition-colors"
+                  type="button" data-target="id_number">
+                  <span class="text-xl">🎤</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Address -->
+            <div class="relative md:col-span-2">
+              <label class="block text-xs font-black text-gray-500 uppercase tracking-widest mb-3">Correspondence
+                Address <span class="text-danger-600">*</span></label>
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div class="flex">
+                  <input type="text" name="addr_line1" id="addr_line1" placeholder="Address Line 1"
+                    class="w-full px-5 py-4 border border-gray-200 rounded-l-2xl focus:outline-none focus:border-primary-500 shadow-sm font-medium">
+                  <button
+                    class="mic-btn flex items-center justify-center px-4 bg-gray-50 border border-l-0 border-gray-200 rounded-r-2xl"
+                    type="button" data-target="addr_line1">🎤</button>
+                </div>
+                <div class="flex">
+                  <input type="text" name="addr_line2" id="addr_line2" placeholder="Line 2 (Optional)"
+                    class="w-full px-5 py-4 border border-gray-200 rounded-l-2xl focus:outline-none focus:border-primary-500 shadow-sm font-medium">
+                  <button
+                    class="mic-btn flex items-center justify-center px-4 bg-gray-50 border border-l-0 border-gray-200 rounded-r-2xl"
+                    type="button" data-target="addr_line2">🎤</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="relative">
+              <label class="block text-xs font-black text-gray-500 uppercase tracking-widest mb-3">City / Town <span
+                  class="text-danger-600">*</span></label>
+              <div class="flex">
+                <input type="text" name="city" id="city" placeholder="Mumbai"
+                  class="w-full px-5 py-4 border border-gray-200 rounded-l-2xl focus:outline-none focus:border-primary-500 shadow-sm font-medium">
+                <button
+                  class="mic-btn flex items-center justify-center px-4 bg-gray-50 border border-l-0 border-gray-200 rounded-r-2xl"
+                  type="button" data-target="city">🎤</button>
+              </div>
+            </div>
+            <div class="relative">
+              <label id="gateLabelState"
+                class="block text-xs font-black text-gray-500 uppercase tracking-widest mb-3">State / UT <span
+                  class="text-danger-600">*</span></label>
+              <div class="flex group relative">
+                <select id="stateSelect" name="state" class="hidden">
+                  <option value="">Select State</option>
+                </select>
+                <div id="stateDropdown" class="w-full relative">
+                  <button type="button" id="stateBtn"
+                    class="w-full px-5 py-4 border border-gray-200 rounded-l-2xl bg-white text-left shadow-sm font-medium focus:outline-none focus:border-primary-500 focus:ring-4 focus:ring-primary-50 transition-all">Select
+                    State</button>
+                  <div id="stateMenu"
+                    class="hidden absolute z-[60] mt-1 w-full bg-white border border-gray-200 rounded-2xl shadow-premium overflow-hidden">
+                    <input type="text" id="stateSearch" placeholder="Search state..."
+                      class="w-full px-3 py-2 border-b outline-none text-sm font-medium">
+                    <ul id="stateOptions" class="max-h-40 overflow-y-auto text-sm font-medium"></ul>
+                  </div>
+                </div>
+                <button
+                  class="mic-btn flex items-center justify-center px-4 bg-gray-50 border border-l-0 border-gray-200 rounded-r-2xl hover:bg-white transition-colors"
+                  type="button" data-target="stateSelect">
+                  <span class="text-xl">🎤</span>
+                </button>
+              </div>
+            </div>
+
+            <div class="relative">
+              <label id="gateLabelDistrict"
+                class="block text-xs font-black text-gray-500 uppercase tracking-widest mb-3">District <span
+                  class="text-danger-600">*</span></label>
+              <div class="flex group relative">
+                <select id="districtSelect" name="district" disabled class="hidden">
+                  <option value="">Select District</option>
+                </select>
+                <div id="districtDropdown" class="w-full relative">
+                  <button type="button" id="districtBtn"
+                    class="w-full px-5 py-4 border border-gray-200 rounded-l-2xl bg-gray-50 text-left shadow-sm font-medium disabled:opacity-50 transition-all"
+                    disabled>Select District</button>
+                  <div id="districtMenu"
+                    class="hidden absolute z-[60] mt-1 w-full bg-white border border-gray-200 rounded-2xl shadow-premium overflow-hidden">
+                    <input type="text" id="districtSearch" placeholder="Search district..."
+                      class="w-full px-3 py-2 border-b outline-none text-sm font-medium">
+                    <ul id="districtOptions" class="max-h-40 overflow-y-auto text-sm font-medium"></ul>
+                  </div>
+                </div>
+                <button
+                  class="mic-btn flex items-center justify-center px-4 bg-gray-50 border border-l-0 border-gray-200 rounded-r-2xl hover:bg-white transition-colors"
+                  type="button" data-target="districtSelect">
+                  <span class="text-xl">🎤</span>
+                </button>
+              </div>
+            </div>
+            <div class="relative">
+              <label class="block text-xs font-black text-gray-500 uppercase tracking-widest mb-3">PIN Code <span
+                  class="text-danger-600">*</span></label>
+              <div class="flex">
+                <input type="number" name="pincode" id="pincode" maxlength="6" placeholder="400001"
+                  class="w-full px-5 py-4 border border-gray-200 rounded-l-2xl focus:outline-none focus:border-primary-500 shadow-sm font-medium">
+                <button
+                  class="mic-btn flex items-center justify-center px-4 bg-gray-50 border border-l-0 border-gray-200 rounded-r-2xl"
+                  type="button" data-target="pincode">🎤</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Step 4: Academic Details -->
+        <div class="form-step-content hidden p-8 md:p-10" data-step="4">
+          <div class="flex items-center mb-10 pb-6 border-b border-gray-100">
+            <div class="p-4 rounded-2xl bg-orange-100 text-orange-600 mr-5 shadow-inner">
+              <i class="fas fa-graduation-cap text-2xl"></i>
+            </div>
+            <div>
+              <h3 id="gateStep4Title" class="text-2xl font-black text-gray-900">Academic Details</h3>
+              <p id="gateStep4Sub" class="text-sm text-gray-500 font-medium">Provide your qualifying degree information
+              </p>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+            <div class="relative">
+              <label class="block text-xs font-black text-gray-500 uppercase tracking-widest mb-3">Qualifying Degree
+                <span class="text-danger-600">*</span></label>
+              <div class="flex">
+                <select name="degree" id="degree"
+                  class="w-full px-5 py-4 border border-gray-200 rounded-l-2xl focus:outline-none focus:border-primary-500 shadow-sm font-medium cursor-pointer">
+                  <option value="B.E. / B.Tech">B.E. / B.Tech</option>
+                  <option value="B.Arch">B.Arch</option>
+                  <option value="B.Sc (Research)">B.Sc (Research)</option>
+                  <option value="B.Sc">B.Sc</option>
+                  <option value="M.Sc">M.Sc</option>
+                  <option value="MCA">MCA</option>
+                  <option value="Integrated M.Tech / M.Sc">Integrated M.Tech / M.Sc</option>
+                  <option value="Other">Other</option>
+                </select>
+                <button
+                  class="mic-btn flex items-center justify-center px-4 bg-gray-50 border border-l-0 border-gray-200 rounded-r-2xl"
+                  type="button" data-target="degree">🎤</button>
+              </div>
+            </div>
+            <div class="relative">
+              <label class="block text-xs font-black text-gray-500 uppercase tracking-widest mb-3">Discipline / Stream
+                <span class="text-danger-600">*</span></label>
+              <div class="flex">
+                <select name="stream" id="stream"
+                  class="w-full px-5 py-4 border border-gray-200 rounded-l-2xl focus:outline-none focus:border-primary-500 shadow-sm font-medium cursor-pointer">
+                  <option value="" id="gateSelectBranch">Select Branch</option>
+                  <option value="Computer Science">Computer Science</option>
+                  <option value="Electronics">Electronics</option>
+                  <option value="Electrical">Electrical</option>
+                  <option value="Mechanical">Mechanical</option>
+                  <option value="Civil">Civil</option>
+                  <option value="Chemical">Chemical</option>
+                  <option value="IT">IT</option>
+                </select>
+                <button
+                  class="mic-btn flex items-center justify-center px-4 bg-gray-50 border border-l-0 border-gray-200 rounded-r-2xl"
+                  type="button" data-target="stream">🎤</button>
+              </div>
+            </div>
+
+            <div class="relative">
+              <label class="block text-xs font-black text-gray-500 uppercase tracking-widest mb-3">Year of Passing <span
+                  class="text-danger-600">*</span></label>
+              <div class="flex">
+                <input type="number" name="passing_year" id="passing_year" placeholder="YYYY" min="1950" max="2030"
+                  class="w-full px-5 py-4 border border-gray-200 rounded-l-2xl focus:outline-none focus:border-primary-500 shadow-sm font-medium">
+                <button
+                  class="mic-btn flex items-center justify-center px-4 bg-gray-50 border border-l-0 border-gray-200 rounded-r-2xl hover:bg-white transition-colors"
+                  type="button" data-target="passing_year">
+                  <span class="text-xl">🎤</span>
+                </button>
+              </div>
+            </div>
+            <div class="relative">
+              <label class="block text-xs font-black text-gray-500 uppercase tracking-widest mb-3">College / University
+                <span class="text-danger-600">*</span></label>
+              <div class="flex">
+                <input type="text" name="college_name" id="college_name" placeholder="Institution Name"
+                  class="w-full px-5 py-4 border border-gray-200 rounded-l-2xl focus:outline-none focus:border-primary-500 shadow-sm font-medium">
+                <button
+                  class="mic-btn flex items-center justify-center px-4 bg-gray-50 border border-l-0 border-gray-200 rounded-r-2xl"
+                  type="button" data-target="college_name">🎤</button>
+              </div>
+            </div>
+
+            <div class="relative">
+              <label class="block text-xs font-black text-gray-500 uppercase tracking-widest mb-3">College City <span
+                  class="text-danger-600">*</span></label>
+              <div class="flex">
+                <input type="text" name="college_city" id="college_city" placeholder="City name"
+                  class="w-full px-5 py-4 border border-gray-200 rounded-l-2xl focus:outline-none focus:border-primary-500 shadow-sm font-medium">
+                <button
+                  class="mic-btn flex items-center justify-center px-4 bg-gray-50 border border-l-0 border-gray-200 rounded-r-2xl hover:bg-white transition-colors"
+                  type="button" data-target="college_city">
+                  <span class="text-xl">🎤</span>
+                </button>
+              </div>
+            </div>
+            <div class="relative">
+              <label id="gateLabelCollegeState"
+                class="block text-xs font-black text-gray-500 uppercase tracking-widest mb-3">College State <span
+                  class="text-danger-600">*</span></label>
+              <div class="flex group relative">
+                <select id="collegeStateSelect" name="college_state" class="hidden">
+                  <option value="">Select State</option>
+                </select>
+                <div id="collegeStateDropdown" class="w-full relative">
+                  <button type="button" id="collegeStateBtn"
+                    class="w-full px-5 py-4 border border-gray-200 rounded-l-2xl bg-white text-left shadow-sm font-medium focus:outline-none focus:border-primary-500 focus:ring-4 focus:ring-primary-50 transition-all">Select
+                    State</button>
+                  <div id="collegeStateMenu"
+                    class="hidden absolute z-[60] mt-1 w-full bg-white border border-gray-200 rounded-2xl shadow-premium overflow-hidden">
+                    <input type="text" id="collegeStateSearch" placeholder="Search state..."
+                      class="w-full px-3 py-2 border-b outline-none text-sm font-medium">
+                    <ul id="collegeStateOptions" class="max-h-40 overflow-y-auto text-sm font-medium"></ul>
+                  </div>
+                </div>
+                <button
+                  class="mic-btn flex items-center justify-center px-4 bg-gray-50 border border-l-0 border-gray-200 rounded-r-2xl hover:bg-white transition-colors"
+                  type="button" data-target="collegeStateSelect">
+                  <span class="text-xl">🎤</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Step 5: Examination Details -->
+        <div class="form-step-content hidden p-8 md:p-10" data-step="5">
+          <div class="flex items-center mb-10 pb-6 border-b border-gray-100">
+            <div class="p-4 rounded-2xl bg-purple-100 text-purple-600 mr-5 shadow-inner">
+              <i class="fas fa-file-signature text-2xl"></i>
+            </div>
+            <div>
+              <h3 id="gateStep5Title" class="text-2xl font-black text-gray-900">GATE Exam Details</h3>
+              <p id="gateStep5Sub" class="text-sm text-gray-500 font-medium">Select your papers and preferred exam
+                cities</p>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+            <div class="relative">
+              <label class="block text-xs font-black text-gray-500 uppercase tracking-widest mb-3">Primary GATE Paper
+                <span class="text-danger-600">*</span></label>
+              <div class="flex">
+                <select name="gate_paper1" id="gate_paper1"
+                  class="w-full px-5 py-4 border border-gray-200 rounded-l-2xl focus:outline-none focus:border-primary-500 shadow-sm font-medium">
+                  <option value="" id="gateSelectExamPaper1">Select Exam Paper</option>
+                  <option value="CS">CS – Computer Science</option>
+                  <option value="EC">EC – Electronics</option>
+                  <option value="EE">EE – Electrical</option>
+                  <option value="ME">ME – Mechanical</option>
+                  <option value="CE">CE – Civil</option>
+                  <option value="CH">CH – Chemical</option>
+                </select>
+                <button
+                  class="mic-btn flex items-center justify-center px-4 bg-gray-50 border border-l-0 border-gray-200 rounded-r-2xl hover:bg-white transition-colors"
+                  type="button" data-target="gate_paper1">
+                  <span class="text-xl">🎤</span>
+                </button>
+              </div>
+            </div>
+            <div class="relative">
+              <label class="block text-xs font-black text-gray-500 uppercase tracking-widest mb-3">Second Paper
+                (Optional)</label>
+              <div class="flex">
+                <select name="gate_paper2" id="gate_paper2"
+                  class="w-full px-5 py-4 border border-gray-200 rounded-l-2xl focus:outline-none focus:border-primary-500 shadow-sm font-medium">
+                  <option value="" id="gateSelectExamPaper2">Select Exam Paper</option>
+                  <option value="DA">DA - Data Science</option>
+                  <option value="XE">XE - Engineering Sciences</option>
+                </select>
+                <button
+                  class="mic-btn flex items-center justify-center px-4 bg-gray-50 border border-l-0 border-gray-200 rounded-r-2xl hover:bg-white transition-colors"
+                  type="button" data-target="gate_paper2">
+                  <span class="text-xl">🎤</span>
+                </button>
+              </div>
+            </div>
+
+            <div class="md:col-span-2">
+              <label class="block text-xs font-black text-gray-500 uppercase tracking-widest mb-3">Exam City Choices (Select 3 different cities) <span class="text-danger-600">*</span></label>
+              <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                <!-- Choice 1 -->
+                <div class="relative">
+                  <label class="block text-[10px] font-black text-gray-400 uppercase tracking-widest mb-2">Choice 1</label>
+                  <div class="flex">
+                    <select name="exam_city1" id="exam_city1" required
+                      class="city-choice w-full px-4 py-3 border border-gray-200 rounded-l-2xl focus:outline-none focus:border-primary-500 shadow-sm font-medium cursor-pointer text-sm">
+                      <option value="" id="gateSelectCity1">Select Choice 1</option>
+                    </select>
+                    <button
+                      class="mic-btn flex items-center justify-center px-3 bg-gray-50 border border-l-0 border-gray-200 rounded-r-2xl hover:bg-white transition-colors"
+                      type="button" data-target="exam_city1">
+                      <span class="text-lg">🎤</span>
+                    </button>
+                  </div>
+                </div>
+
+                <!-- Choice 2 -->
+                <div class="relative">
+                  <label class="block text-[10px] font-black text-gray-400 uppercase tracking-widest mb-2">Choice 2</label>
+                  <div class="flex">
+                    <select name="exam_city2" id="exam_city2" required
+                      class="city-choice w-full px-4 py-3 border border-gray-200 rounded-l-2xl focus:outline-none focus:border-primary-500 shadow-sm font-medium cursor-pointer text-sm">
+                      <option value="" id="gateSelectCity2">Select Choice 2</option>
+                    </select>
+                    <button
+                      class="mic-btn flex items-center justify-center px-3 bg-gray-50 border border-l-0 border-gray-200 rounded-r-2xl hover:bg-white transition-colors"
+                      type="button" data-target="exam_city2">
+                      <span class="text-lg">🎤</span>
+                    </button>
+                  </div>
+                </div>
+
+                <!-- Choice 3 -->
+                <div class="relative">
+                  <label class="block text-[10px] font-black text-gray-400 uppercase tracking-widest mb-2">Choice 3</label>
+                  <div class="flex">
+                    <select name="exam_city3" id="exam_city3" required
+                      class="city-choice w-full px-4 py-3 border border-gray-200 rounded-l-2xl focus:outline-none focus:border-primary-500 shadow-sm font-medium cursor-pointer text-sm">
+                      <option value="" id="gateSelectCity3">Select Choice 3</option>
+                    </select>
+                    <button
+                      class="mic-btn flex items-center justify-center px-3 bg-gray-50 border border-l-0 border-gray-200 rounded-r-2xl hover:bg-white transition-colors"
+                      type="button" data-target="exam_city3">
+                      <span class="text-lg">🎤</span>
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Step 6: Finish (Uploads & Payment) -->
+        <div class="form-step-content hidden p-8 md:p-10" data-step="6">
+          <div class="flex items-center mb-10 pb-6 border-b border-gray-100">
+            <div class="p-4 rounded-2xl bg-gray-100 text-gray-600 mr-5 shadow-inner">
+              <i class="fas fa-check-circle text-2xl"></i>
+            </div>
+            <div>
+              <h3 id="gateStep6Title" class="text-2xl font-black text-gray-900">Finish & Submit</h3>
+              <p id="gateStep6Sub" class="text-sm text-gray-500 font-medium">Upload documents and review payment info
+              </p>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+            <div class="relative group">
+              <label class="block text-xs font-black text-gray-500 uppercase tracking-widest mb-3">Photograph <span
+                  class="text-danger-600">*</span></label>
+              <div
+                class="border-2 border-dashed border-gray-200 rounded-[2rem] p-8 flex flex-col items-center justify-center bg-gray-50/50 hover:bg-white hover:border-primary-400 transition-all cursor-pointer group relative overflow-hidden"
+                id="photoContainer" onclick="document.getElementById('photo').click()">
+                <i class="fas fa-camera text-4xl text-gray-300 mb-4 group-hover:text-primary-500 transition-colors" id="photoIcon"></i>
+                <img id="photoPreview" class="absolute inset-0 w-full h-full object-cover hidden" alt="Photo Preview">
+                <input type="file" name="photo" id="photo" class="hidden" accept=".jpg,.jpeg">
+                <p id="gatePhotoHint" class="text-[10px] font-black tracking-widest uppercase text-gray-400">JPG/JPEG Only</p>
+                <span id="fileName_photo" class="text-xs font-bold text-primary-600 mt-2"></span>
+              </div>
+            </div>
+
+            <div class="relative group">
+              <label class="block text-xs font-black text-gray-500 uppercase tracking-widest mb-3">Signature <span
+                  class="text-danger-600">*</span></label>
+              <div
+                class="border-2 border-dashed border-gray-200 rounded-[2rem] p-8 flex flex-col items-center justify-center bg-gray-50/50 hover:bg-white hover:border-primary-400 transition-all cursor-pointer group relative overflow-hidden"
+                id="signContainer" onclick="document.getElementById('sign').click()">
+                <i class="fas fa-file-signature text-4xl text-gray-300 mb-4 group-hover:text-primary-500 transition-colors" id="signIcon"></i>
+                <img id="signPreview" class="absolute inset-0 w-full h-full object-cover hidden" alt="Signature Preview">
+                <input type="file" name="sign" id="sign" class="hidden" accept=".jpg,.jpeg">
+                <p id="gateSignHint" class="text-[10px] font-black tracking-widest uppercase text-gray-400">JPG/JPEG Only</p>
+                <span id="fileName_sign" class="text-xs font-bold text-primary-600 mt-2"></span>
+              </div>
+            </div>
+
+            <!-- Payment Fee Info (Dynamic Display) -->
+            <div class="md:col-span-2 p-6 bg-gradient-to-r from-gray-900 to-gray-800 rounded-3xl text-white shadow-xl">
+              <div class="flex justify-between items-center">
+                <div>
+                  <h4 id="gateFeeLabel" class="text-xs font-black uppercase tracking-[0.2em] text-gray-400 mb-1">
+                    Examination Fee</h4>
+                  <p class="text-3xl font-black">₹ 1,800.00</p>
+                </div>
+                <div class="text-right">
+                  <div class="inline-flex items-center px-4 py-2 bg-white/10 rounded-xl border border-white/20">
+                    <i class="fas fa-shield-check mr-2 text-indigo-400"></i>
+                    <span id="gateSecureGateway" class="text-[10px] font-black uppercase tracking-widest">Secure
+                      Gateway</span>
+                  </div>
+                </div>
+              </div>
+              <div class="mt-8 pt-6 border-t border-white/10 grid grid-cols-3 gap-4">
+                <div class="flex flex-col">
+                  <span id="gatePaymentModeLabel" class="text-[9px] font-black text-gray-500 mb-1 uppercase">Payment
+                    Mode</span>
+                  <span id="gatePaymentModeValue" class="text-xs font-bold">Net Banking / UPI</span>
+                </div>
+                <div class="flex flex-col">
+                  <span id="gateStatusLabel" class="text-[9px] font-black text-gray-500 mb-1 uppercase">Status</span>
+                  <span id="gateStatusValue" class="text-xs font-bold text-yellow-500 italic">Pending</span>
+                </div>
+                <div class="flex flex-col">
+                  <span id="gateReferenceLabel"
+                    class="text-[9px] font-black text-gray-500 mb-1 uppercase">Reference</span>
+                  <span id="gateReferenceValue" class="text-xs font-bold">#AUTOGEN-991</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Declaration -->
+            <div class="md:col-span-2 p-6 bg-primary-50 border border-primary-100 rounded-3xl mt-4">
+              <label class="flex items-start space-x-4 cursor-pointer">
+                <input type="checkbox" id="declaration"
+                  class="mt-1.5 w-6 h-6 rounded-lg border-primary-300 text-primary-600 focus:ring-primary-400">
+                <div class="space-y-1">
+                  <span id="finalDeclTitle"
+                    class="text-sm font-black text-primary-900 block uppercase tracking-tight">Final
+                    Declaration</span>
+                  <p id="declarationText" class="text-xs text-primary-800 leading-relaxed font-medium">
+                    "I declare that all information provided is correct and I fulfill the eligibility criteria. I
+                    understand that any discrepancy found at any stage will lead to disqualification."
+                  </p>
+                </div>
+              </label>
+              <span class="error-message text-xs text-danger-600 mt-2 block font-bold" id="error_declaration"></span>
+              
+              <div class="mt-6 grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div class="relative">
+                  <label class="block text-[10px] font-black text-primary-400 uppercase tracking-widest mb-2">Declaration Date</label>
+                  <input type="date" id="decl_date" name="decl_date" readonly
+                    class="w-full px-5 py-3 bg-white/50 border border-primary-100 rounded-2xl text-sm font-bold text-gray-700 outline-none">
+                </div>
+                <div class="relative">
+                  <label class="block text-[10px] font-black text-primary-400 uppercase tracking-widest mb-2">Place</label>
+                  <input type="text" id="decl_place" name="decl_place" placeholder="Enter Place"
+                    class="w-full px-5 py-3 bg-white border border-primary-100 rounded-2xl text-sm font-bold text-gray-700 outline-none focus:ring-4 focus:ring-primary-50 transition-all">
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Footer Actions -->
+        <div class="p-8 md:p-10 bg-gray-50/80 border-t border-gray-100 flex items-center justify-between gap-4">
+          <button type="button" id="prevBtn"
+            class="hidden px-8 py-4 bg-white border border-gray-200 rounded-2xl text-gray-700 font-black text-xs uppercase tracking-widest hover:bg-gray-100 hover:shadow-md transition-all flex items-center">
+            <i class="fas fa-chevron-left mr-3"></i> <span id="gatePrevText">Previous</span>
+          </button>
+
+          <div class="flex items-center gap-4 ml-auto">
+            <button type="button" id="nextBtn"
+              class="px-10 py-4 bg-primary-600 text-white rounded-2xl font-black text-xs uppercase tracking-widest hover:bg-primary-700 shadow-xl shadow-primary-200 transition-all flex items-center">
+              <span id="gateNextText">Next Step</span> <i class="fas fa-chevron-right ml-3"></i>
+            </button>
+            <button type="button" id="submitFinalBtn" style="display:none;"
+              class="px-12 py-5 bg-gradient-to-r from-emerald-600 to-green-600 text-white rounded-2xl font-black text-xs uppercase tracking-widest hover:scale-105 shadow-2xl shadow-green-200 transition-all border-b-4 border-green-800 active:border-b-0 active:translate-y-1 flex items-center">
+              <span id="gateSubmitText">Review & Submit</span> <i class="fas fa-paper-plane ml-3"></i>
+            </button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </main>
+
+  <!-- Review Modal -->
+  <div id="reviewModal"
+    class="fixed inset-0 bg-gray-900/60 backdrop-blur-md hidden z-[9999] flex items-center justify-center p-4">
+    <div
+      class="bg-white w-full max-w-5xl max-h-[90vh] rounded-[3rem] shadow-2xl flex flex-col overflow-hidden border border-white">
+      <div class="p-8 bg-gradient-to-r from-primary-600 to-primary-800 text-white flex justify-between items-center">
+        <div>
+          <h3 id="gateReviewTitle" class="text-2xl font-black tracking-tight uppercase">Confirm Registration</h3>
+          <p id="gateReviewSubtitle" class="text-xs text-primary-100 font-bold tracking-widest">Verify your details
+            before final payment</p>
+        </div>
+        <button onclick="closeReviewModal()"
+          class="w-12 h-12 rounded-2xl bg-white/20 flex items-center justify-center hover:bg-red-500 transition-colors">
+          <i class="fas fa-times text-xl"></i>
+        </button>
+      </div>
+      <div id="reviewContent" class="p-10 overflow-y-auto flex-grow bg-gray-50/50">
+        <!-- Content from JS -->
+      </div>
+      <div class="p-8 bg-white border-t border-gray-100 flex justify-between items-center">
+        <div class="flex gap-4">
+          <button id="gateReadAloudBtn" onclick="readFormAloud()"
+            class="px-6 py-4 bg-primary-50 text-primary-700 rounded-2xl font-black text-[10px] uppercase tracking-widest border border-primary-100 hover:bg-primary-100 transition-colors">
+            <i class="fas fa-volume-up mr-2"></i> <span>Read Aloud</span>
+          </button>
+          <button id="gateStopAloudBtn" onclick="stopReadAloud()"
+            class="px-6 py-4 bg-danger-50 text-danger-700 rounded-2xl font-black text-[10px] uppercase tracking-widest border border-danger-100 hover:bg-danger-100 transition-colors">
+            <i class="fas fa-stop mr-2"></i> <span class="stop-text">Stop</span>
+          </button>
+        </div>
+        <div class="flex gap-4">
+          <button id="gateDownloadPdfBtn" onclick="downloadFormPDF()"
+            class="px-6 py-4 bg-gray-100 text-gray-700 rounded-2xl font-black text-[10px] uppercase tracking-widest hover:bg-gray-200 transition-colors">
+            <i class="fas fa-file-pdf mr-2 text-danger-600"></i> <span>Download Review</span>
+          </button>
+          <button id="gateFinalSubmitBtn" onclick="finalSubmitForm()"
+            class="px-10 py-4 bg-primary-600 text-white rounded-2xl font-black text-[10px] uppercase tracking-widest shadow-xl shadow-primary-200 hover:scale-105 transition-all">
+            <i class="fas fa-credit-card mr-2"></i> <span>Proceed to Payment</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast"
+    class="fixed bottom-10 left-1/2 -translate-x-1/2 transform translate-y-24 transition-all duration-500 z-[10000]">
+    <div
+      class="bg-gray-900 text-white px-8 py-4 rounded-3xl shadow-2xl flex items-center space-x-4 border border-white/10">
+      <div class="w-2 h-2 rounded-full bg-primary-500 animate-pulse"></div>
+      <span id="toastMsg" class="text-sm font-black tracking-wide">Action completed</span>
+    </div>
+  </div>
+
+  <script src="/static/geoTranslate.js"></script>
+  <script src="/static/geo_names.js"></script>
+  <script src="/static/state_drop.js"></script>
+  <script src="/static/validate.js"></script>
+  <script src="/static/gate_validate.js"></script>
+  <script src="/static/nextbtn.js"></script>
+  <script src="/static/lang.js?v=1779964398.2853842"></script>
+  <script src="/static/clear_all.js"></script>
+  <script src="/static/voice_recognition.js"></script>
+
+  <script>
+    function togglePassword(id) {
+      const input = document.getElementById(id);
+      if (!input) return;
+      const icon = input.nextElementSibling.querySelector('i');
+      if (input.type === 'password') {
+        input.type = 'text';
+        if (icon) icon.classList.replace('fa-eye', 'fa-eye-slash');
+      } else {
+        input.type = 'password';
+        if (icon) icon.classList.replace('fa-eye-slash', 'fa-eye');
+      }
+    }
+
+    // PwD Toggle Logic
+    function togglePwdType() {
+      const isPwd = document.getElementById('is_pwd').value;
+      const container = document.getElementById('pwd_type_container');
+      if (isPwd === 'Yes') {
+        container.classList.remove('hidden');
+      } else {
+        container.classList.add('hidden');
+      }
+    }
+
+    // File Name display
+    document.querySelectorAll('input[type="file"]').forEach(input => {
+      input.addEventListener('change', () => {
+        const span = document.getElementById('fileName_' + input.id);
+        if (span && input.files[0]) {
+          span.innerText = 'Selected: ' + input.files[0].name;
+        }
+      });
+    });
+
+    // Custom form ID for validate.js
+    const currentFormId = "gateForm";
+
+    // Toast helper
+    function showToast(msg, type) {
+      const toast = document.getElementById('toast');
+      const toastMsg = document.getElementById('toastMsg');
+      toastMsg.innerText = msg;
+      toast.classList.remove('translate-y-24');
+      setTimeout(() => toast.classList.add('translate-y-24'), 4000);
+    }
+
+    // Submit Handler Override for GATE
+    window.finalSubmitForm = async function () {
+      const form = document.getElementById("gateForm");
+      const fd = new FormData(form);
+      showToast("Processing GATE Registration...", "info");
+
+      try {
+        const res = await fetch("/submit_form/gate_reg", {
+          method: "POST",
+          body: fd
+        });
+        const data = await res.json();
+        if (data.status === "success" || data.id) {
+          showToast(getValMsg('gate_submitted', "GATE Registration Successful!"), "success");
+          setTimeout(() => window.location.href = "/index", 2000);
+        } else {
+          showToast(getValMsg('server_error', "Submission error") + ": " + (data.message || "Unknown error"), "error");
+        }
+      } catch (e) {
+        showToast(getValMsg('server_error', "Network Error"), "error");
+      }
+    };
+    // OCR Logic
+    if (document.getElementById("gateOcrScanBtn")) {
+      document.getElementById("gateOcrScanBtn").addEventListener("click", (e) => {
+        if (e.target.id === 'ocrInput') return;
+        document.getElementById("ocrInput").click();
+      });
+    }
+
+    if (document.getElementById("ocrInput")) {
+      document.getElementById("ocrInput").addEventListener("click", (e) => {
+        e.stopPropagation();
+      });
+
+      document.getElementById("ocrInput").addEventListener("change", async function () {
+        const file = this.files[0];
+        if (!file) return;
+
+        const btn = document.getElementById("gateOcrScanBtn");
+        const scanText = document.getElementById("gateOcrScanText");
+        const originalText = scanText ? scanText.textContent : "OCR Scan";
+
+        if (scanText) scanText.innerHTML = '<i class="fas fa-spinner fa-spin"></i>';
+        btn.disabled = true;
+
+        try {
+          const targetLang = document.getElementById("languageSelect") ? document.getElementById("languageSelect").value : 'en';
+          const formData = new FormData();
+          formData.append("image", file);
+          formData.append("target_lang", targetLang);
+
+          const res = await fetch("/api/ocr", {
+            method: "POST",
+            body: formData
+          });
+
+          const data = await res.json();
+          console.log("OCR Data:", data);
+
+          if (data.full_name && document.getElementById("full_name")) document.getElementById("full_name").value = data.full_name;
+
+          if (data.full_name) {
+            const parts = data.full_name.split(" ");
+            if (document.getElementById("first_name")) document.getElementById("first_name").value = parts[0];
+            if (parts.length > 1 && document.getElementById("last_name")) document.getElementById("last_name").value = parts[parts.length - 1];
+          }
+
+          if (data.aadhaar && document.getElementById("id_number")) {
+            document.getElementById("id_number").value = data.aadhaar;
+            const typeSelect = document.getElementById("id_type");
+            if (typeSelect) typeSelect.value = "Aadhaar Card";
+          }
+
+          if (data.gender && document.getElementById("gender")) document.getElementById("gender").value = data.gender;
+
+          if (data.dob && document.getElementById("dob")) {
+            const parts = data.dob.split("/");
+            if (parts.length === 3) {
+              document.getElementById("dob").value = `${parts[2]}-${parts[1]}-${parts[0]}`;
+            } else {
+              document.getElementById("dob").value = data.dob;
+            }
+          }
+
+          if (typeof showToast === 'function') showToast(getValMsg('scan_complete', "OCR Data Scanned"), "success");
+
+        } catch (e) {
+          console.error(e);
+          if (typeof showToast === 'function') showToast(getValMsg('scan_failed', "OCR Scan Failed"), "error");
+        } finally {
+          if (scanText) scanText.innerHTML = originalHtml;
+          btn.disabled = false;
+          if (typeof setupOcrPhotoViewer === 'function') setupOcrPhotoViewer(file, "gateOcrScanBtn");
+          this.value = '';
+        }
+      });
+    }
+
+    // College State Dropdown Logic
+    async function initCollegeStateDropdown() {
+      const btn = document.getElementById('collegeStateBtn');
+      const menu = document.getElementById('collegeStateMenu');
+      const search = document.getElementById('collegeStateSearch');
+      const options = document.getElementById('collegeStateOptions');
+      const select = document.getElementById('collegeStateSelect');
+
+      if (!btn || !menu || !search || !options || !select) return;
+
+      // Wait for states to be loaded by state_drop.js
+      let checkCount = 0;
+      while (!window.states || window.states.length === 0) {
+        if (checkCount++ > 30) break; // Timeout after 3s
+        await new Promise(r => setTimeout(r, 100));
+      }
+
+      async function renderOptions(list) {
+        options.innerHTML = '';
+        
+        // Ensure hidden select has options for validation and voice matching
+        if (select.options.length <= 1 && window.states && window.states.length > 0) {
+          select.innerHTML = `<option value="">${getValMsg('selectState', 'Select State')}</option>`;
+          window.states.forEach(st => {
+            const opt = document.createElement('option');
+            opt.value = st["State Name"];
+            opt.textContent = st["State Name"];
+            opt.dataset.original = st["State Name"];
+            select.appendChild(opt);
+          });
+        }
+
+        // Translation logic
+        const lang = window.currentLang || localStorage.getItem("lang") || "en";
+        const names = list.map(st => st["State Name"]);
+        let translatedNames = [...names];
+
+        if (lang !== "en" && window.GEO_NAMES?.[lang]) {
+          const staticMap = window.GEO_NAMES[lang];
+          translatedNames = names.map(n => staticMap[n.toUpperCase()] || n);
+        }
+
+        list.forEach((st, i) => {
+          const li = document.createElement('li');
+          li.className = 'px-4 py-2 cursor-pointer hover:bg-primary-100 transition-colors';
+          li.textContent = translatedNames[i];
+          li.dataset.original = st["State Name"];
+          
+          li.onclick = () => {
+            btn.textContent = li.textContent;
+            btn.dataset.selected = "true";
+            btn.dataset.original = li.dataset.original;
+            select.value = li.dataset.original;
+            menu.classList.add('hidden');
+            select.dispatchEvent(new Event('change', { bubbles: true }));
+          };
+          options.appendChild(li);
+        });
+      }
+
+      btn.onclick = (e) => {
+        e.stopPropagation();
+        menu.classList.toggle('hidden');
+        if (!menu.classList.contains('hidden')) search.focus();
+      };
+
+      search.oninput = () => {
+        const q = search.value.toLowerCase().trim();
+        const filtered = (window.states || []).filter(st => st["State Name"].toLowerCase().includes(q));
+        renderOptions(filtered);
+      };
+
+      document.addEventListener('click', (e) => {
+        if (!document.getElementById('collegeStateDropdown').contains(e.target)) {
+          menu.classList.add('hidden');
+        }
+      });
+
+      renderOptions(window.states || []);
+
+      // Refresh on language change
+      document.addEventListener('languageChanged', () => {
+        if (!btn.dataset.selected) {
+           btn.textContent = getValMsg('selectState', 'Select State');
+        }
+        renderOptions(window.states || []);
+      });
+    }
+
+    // Image Preview Handling
+    function initImagePreviews() {
+      const setups = [
+        { input: 'photo', preview: 'photoPreview', icon: 'photoIcon', hint: 'gatePhotoHint' },
+        { input: 'sign', preview: 'signPreview', icon: 'signIcon', hint: 'gateSignHint' }
+      ];
+
+      setups.forEach(s => {
+        const inputEl = document.getElementById(s.input);
+        const previewEl = document.getElementById(s.preview);
+        const iconEl = document.getElementById(s.icon);
+        const hintEl = document.getElementById(s.hint);
+
+        if (inputEl && previewEl) {
+          inputEl.addEventListener('change', function() {
+            const file = this.files[0];
+            if (file && file.type.startsWith('image/')) {
+              const reader = new FileReader();
+              reader.onload = (e) => {
+                previewEl.src = e.target.result;
+                previewEl.classList.remove('hidden');
+                if (iconEl) iconEl.classList.add('hidden');
+                if (hintEl) hintEl.classList.add('hidden');
+              };
+              reader.readAsDataURL(file);
+            }
+          });
+        }
+      });
+    }
+
+    // Exam City Logic
+    const GATE_CITIES = [
+      "Mumbai", "Delhi", "Bangalore", "Hyderabad", "Ahmedabad",
+      "Chennai", "Kolkata", "Surat", "Pune", "Jaipur",
+      "Lucknow", "Kanpur", "Nagpur", "Indore", "Thane",
+      "Bhopal", "Visakhapatnam", "Patna", "Vadodara", "Ghaziabad"
+    ];
+
+    function updateCityChoices() {
+      const selects = [
+        document.getElementById('exam_city1'),
+        document.getElementById('exam_city2'),
+        document.getElementById('exam_city3')
+      ];
+
+      const selectedValues = selects.map(s => s ? s.value : "");
+
+      // Get translated cities if available
+      let displayCities = [...GATE_CITIES];
+      if (window.langData && window.langData.options && window.langData.options.examCities) {
+        displayCities = window.langData.options.examCities;
+      }
+
+      selects.forEach((currentSelect, index) => {
+        if (!currentSelect) return;
+        const currentValue = currentSelect.value;
+        const otherSelected = selectedValues.filter((v, i) => i !== index && v !== "");
+
+        // Keep the placeholder
+        const placeholderId = `gateSelectCity${index + 1}`;
+        const placeholderText = getValMsg(`selectCityChoice`, `Select Choice`) + ` ${index + 1}`;
+
+        currentSelect.innerHTML = `<option value="" id="${placeholderId}">${placeholderText}</option>`;
+
+        GATE_CITIES.forEach((city, i) => {
+          if (!otherSelected.includes(city)) {
+            const opt = document.createElement('option');
+            opt.value = city;
+            opt.textContent = displayCities[i] || city;
+            if (city === currentValue) opt.selected = true;
+            currentSelect.appendChild(opt);
+          }
+        });
+      });
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      initCollegeStateDropdown();
+      initImagePreviews();
+      
+      // Initialize cities
+      updateCityChoices();
+      ['exam_city1', 'exam_city2', 'exam_city3'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.addEventListener('change', updateCityChoices);
+      });
+    });
+  </script>
+</body>
+
+</html>

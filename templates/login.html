@@ -1,0 +1,291 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login - AI Voice Forms</title>
+
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap"
+        rel="stylesheet">
+
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        // Defined a new, slightly warmer primary/accent color palette
+                        'primary-50': '#f5f3ff', // Light Lavender
+                        'primary-100': '#ede9fe', // Pale Violet
+                        'primary-600': '#7c3aed', // Vibrant Purple (Accent)
+                        'primary-700': '#6d28d9', // Deep Purple
+                        'primary-800': '#5b21aa', // Darker Purple
+                        'success-600': '#10b981', // Emerald Green
+                        'danger-600': '#ef4444', // Red
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    boxShadow: {
+                        '3xl': '0 35px 60px -15px rgba(0, 0, 0, 0.3)',
+                        'soft': '0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05)',
+                        'xl-strong': '0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04)',
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* Custom background image */
+        .gradient-background {
+            background-color: #f3f4f6;
+            background-image: url('/static/background.jpg');
+            background-size: cover;
+            background-position: center;
+            background-repeat: no-repeat;
+        }
+
+        /* Add a slight animation to the button on hover */
+        .login-button:hover {
+            transform: translateY(-2px) scale(1.01);
+            box-shadow: 0 10px 15px -3px rgba(124, 58, 237, 0.5), 0 4px 6px -2px rgba(124, 58, 237, 0.05);
+        }
+    </style>
+    <script src="/static/lang.js?v=1779964398.2873955" defer></script>
+</head>
+
+<body class="gradient-background min-h-screen font-sans flex items-center justify-center p-4">
+
+    <!-- Language Selector - Floating Top Right -->
+    <div class="fixed top-6 right-6 z-50">
+        <div class="relative inline-block text-left">
+            <select id="languageSelect" 
+                class="block w-full px-4 py-2 text-sm font-semibold text-gray-700 bg-white border border-primary-200 rounded-xl shadow-soft focus:outline-none focus:ring-2 focus:ring-primary-600 focus:border-primary-600 cursor-pointer appearance-none pr-10 transition duration-200 hover:border-primary-400">
+                <option value="en">🇺🇸 English</option>
+                <option value="hi">🇮🇳 हिन्दी (Hindi)</option>
+                <option value="mr">🇮🇳 मराठी (Marathi)</option>
+            </select>
+            <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-3 text-primary-600">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
+                </svg>
+            </div>
+        </div>
+    </div>
+
+    <div
+        class="w-full max-w-md bg-white p-8 sm:p-10 rounded-3xl shadow-xl-strong border border-primary-100/50 transform transition duration-500 hover:shadow-3xl-strong">
+
+        <a href="#" class="flex justify-center items-center space-x-3 mb-10">
+            <div class="p-2 bg-primary-600 rounded-full shadow-lg">
+                <span class="text-2xl sm:text-3xl text-white block">🎤</span>
+            </div>
+            <h1 class="text-3xl sm:text-4xl font-extrabold text-gray-900 tracking-tight" id="brandTitle">
+                <span class="text-primary-600">AI</span> Voice Forms
+            </h1>
+        </a>
+
+        <h2 class="text-2xl font-bold text-gray-900 mb-8 text-center" id="loginWelcome">
+            👋 Welcome Back!
+        </h2>
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+        <div class="mb-6 space-y-3">
+            {% for cat, msg in messages %}
+            <div class="p-4 text-sm rounded-xl 
+                            {% if cat=='error' %} bg-red-100 text-danger-600 border border-red-300 
+                            {% elif cat=='success' %} bg-green-100 text-success-600 border border-green-300 
+                            {% else %} bg-gray-100 text-gray-800 border border-gray-200 
+                            {% endif %} font-medium">
+                {{ msg }}
+            </div>
+            {% endfor %}
+        </div>
+        {% endif %}
+        {% endwith %}
+
+        <form method="post" action="/login" class="space-y-6" id="loginForm">
+            <input type="hidden" name="lang" id="form_lang" value="en">
+            <div class="relative">
+                <label for="mobile" class="block text-sm font-semibold text-gray-700 mb-2" id="loginMobileLabel">Mobile Number</label>
+                <input id="mobile" name="mobile" type="text" maxlength="10" placeholder="10-digit number (starts with 6-9)"
+                  oninput="this.value = this.value.replace(/\D/g, '')"
+                  class="w-full px-5 py-3 pr-12 border border-gray-300 rounded-xl shadow-inner bg-gray-50 
+                  focus:outline-none focus:ring-2 focus:ring-primary-600 focus:border-primary-600 
+                  text-base transition duration-200 placeholder-gray-400">
+
+                <button type="button" onclick="startVoice('mobile')"
+                    class="absolute right-4 top-11 text-gray-500 hover:text-primary-600">
+                    🎤
+                </button>
+            </div>
+
+
+            <div class="relative">
+                <label for="password" class="block text-sm font-semibold text-gray-700 mb-2" id="loginPasswordLabel">Password</label>
+                <input id="password" name="password" type="password" class="w-full px-5 py-3 pr-12 border border-gray-300 rounded-xl shadow-inner bg-gray-50 
+                  focus:outline-none focus:ring-2 focus:ring-primary-600 focus:border-primary-600 
+                  text-base transition duration-200 placeholder-gray-400">
+
+                <button type="button" onclick="togglePassword('password', this)"
+                    class="absolute right-10 top-11 text-gray-500 hover:text-primary-600">
+                    👁️
+                </button>
+                <button type="button" onclick="startVoice('password')"
+                    class="absolute right-4 top-11 text-gray-500 hover:text-primary-600">
+                    🎤
+                </button>
+            </div>
+
+
+            <div class="flex justify-end mt-2">
+                <button type="button" id="changePasswordBtn" onclick="openChangePasswordModal()" class="text-sm font-bold text-primary-600 hover:text-primary-700">
+                    Change Password?
+                </button>
+            </div>
+
+            <button type="submit"
+                class="login-button w-full flex justify-center py-3 px-4 border border-transparent 
+                           rounded-xl shadow-lg text-xl font-extrabold text-white 
+                           bg-primary-600 hover:bg-primary-700 focus:outline-none focus:ring-4 
+                           focus:ring-offset-2 focus:ring-primary-600/50 transition duration-300 ease-in-out transform">
+                <span id="loginBtnText">🚀 Secure Login</span>
+            </button>
+        </form>
+
+        <p class="mt-8 text-center text-base text-gray-600">
+            <span id="noAccountText">Don't have an account?</span>
+            <a href="/register" class="font-bold text-primary-600 hover:text-primary-700 transition duration-150">
+                <span id="signUpLink">Sign Up Now</span>
+            </a>
+        </p>
+    </div>
+
+    <script>
+        // Language is initialized by lang.js via initLanguage() automatically.
+        // We just ensure the select dropdown visual state is correct on DOMContentLoaded.
+        document.addEventListener('DOMContentLoaded', () => {
+            const savedLang = localStorage.getItem('lang') || 'en';
+            const select = document.getElementById('languageSelect');
+            if (select) select.value = savedLang;
+        });
+
+        function togglePassword(id, btn) {
+            const pwd = document.getElementById(id);
+            if (pwd.type === "password") {
+                pwd.type = "text";
+                if (btn) btn.textContent = "🙈";
+            } else {
+                pwd.type = "password";
+                if (btn) btn.textContent = "👁️";
+            }
+        }
+
+        function openChangePasswordModal() {
+            document.getElementById("changePasswordModal").classList.remove("hidden");
+        }
+
+        function closeChangePasswordModal() {
+            document.getElementById("changePasswordModal").classList.add("hidden");
+            document.getElementById("oldPasswordInput").value = "";
+            document.getElementById("newPasswordInput").value = "";
+        }
+
+        async function submitChangePassword() {
+            const mobile = document.getElementById("mobile").value;
+            const oldPass = document.getElementById("oldPasswordInput").value;
+            const newPass = document.getElementById("newPasswordInput").value;
+            
+            if (!mobile || mobile.length !== 10) {
+                alert("Please enter a valid 10-digit mobile number in the main form first.");
+                return;
+            }
+            if (!oldPass || !newPass) {
+                alert("Please enter both old and new passwords.");
+                return;
+            }
+            try {
+                const response = await fetch('/api/reset-password', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({mobile: mobile, old_password: oldPass, new_password: newPass})
+                });
+                const data = await response.json();
+                if (data.status === "success") {
+                    alert("Password changed successfully! You can now login with your new password.");
+                    closeChangePasswordModal();
+                } else {
+                    alert("Error: " + data.message);
+                }
+            } catch(e) {
+                alert("An error occurred while changing the password.");
+            }
+        }
+
+        function startVoice(fieldId) {
+            if (!('webkitSpeechRecognition' in window)) {
+                alert("Voice input not supported in this browser");
+                return;
+            }
+
+            const recognition = new webkitSpeechRecognition();
+            recognition.lang = 'en-IN';
+            recognition.continuous = false;
+            recognition.interimResults = false;
+
+            recognition.onresult = function (event) {
+                let text = event.results[0][0].transcript.toLowerCase();
+
+                // Password-specific replacements
+                if (fieldId === "password") {
+                    text = text
+                        .replace(/at the rate|at rate/g, "@")
+                        .replace(/\s/g, "");
+                } else {
+                    // Default behavior (mobile or other fields)
+                    text = text.replace(/\s/g, "");
+                }
+
+                document.getElementById(fieldId).value = text;
+            };
+
+            recognition.start();
+
+        }
+    </script>
+
+    <!-- Change Password Modal -->
+    <div id="changePasswordModal" class="fixed inset-0 bg-black/60 backdrop-blur-sm hidden z-[9999] flex items-center justify-center p-4">
+        <div class="bg-white w-full max-w-md rounded-3xl shadow-2xl p-8">
+            <div class="flex justify-between items-center mb-6">
+                <h2 class="text-xl font-bold text-gray-900" id="changePwdModalTitle">Change Password</h2>
+                <button onclick="closeChangePasswordModal()" class="text-gray-500 hover:text-gray-800 text-2xl">&times;</button>
+            </div>
+            <div class="space-y-4">
+                <div class="relative">
+                    <label class="block text-sm font-semibold text-gray-700 mb-1" id="oldPasswordLabel">Old Password</label>
+                    <input type="password" id="oldPasswordInput" class="w-full px-4 py-2 pr-10 border border-gray-300 rounded-xl focus:ring-2 focus:ring-primary-600 outline-none">
+                    <button type="button" onclick="togglePassword('oldPasswordInput', this)"
+                        class="absolute right-3 top-8 text-gray-500 hover:text-primary-600">
+                        👁️
+                    </button>
+                </div>
+                <div class="relative">
+                    <label class="block text-sm font-semibold text-gray-700 mb-1" id="newPasswordLabel">New Password</label>
+                    <input type="password" id="newPasswordInput" class="w-full px-4 py-2 pr-10 border border-gray-300 rounded-xl focus:ring-2 focus:ring-primary-600 outline-none">
+                    <button type="button" onclick="togglePassword('newPasswordInput', this)"
+                        class="absolute right-3 top-8 text-gray-500 hover:text-primary-600">
+                        👁️
+                    </button>
+                </div>
+                <button onclick="submitChangePassword()" class="w-full py-3 bg-primary-600 text-white font-bold rounded-xl hover:bg-primary-700 mt-4 transition" id="savePwdBtn">Save New Password</button>
+            </div>
+        </div>
+    </div>
+
+</body>
+
+</html>

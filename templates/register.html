@@ -1,0 +1,631 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Register - AI Voice Forms</title>
+
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap"
+        rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        // Custom vibrant purple palette
+                        'primary-50': '#f5f3ff', // Light Lavender
+                        'primary-100': '#ede9fe', // Pale Violet
+                        'primary-600': '#7c3aed', // Vibrant Purple (Accent)
+                        'primary-700': '#6d28d9', // Deep Purple
+                        'primary-800': '#5b21aa', // Darker Purple
+                        // Keeping standard status colors, perhaps brighter
+                        'success-600': '#10b981',
+                        'danger-600': '#ef4444',
+                        'success-50': '#f0fdf4',
+                        'danger-50': '#fef2f2',
+                        'success-100': '#dcfce7',
+                        'danger-100': '#fee2e2',
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    boxShadow: {
+                        'soft': '0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05)',
+                        'xl-strong': '0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04)',
+                    }
+                }
+            }
+        }
+    </script>
+
+    <script src="/static/voice_helper.js"></script>
+    <script src="/static/lang.js?v=1779964398.296404" defer></script>
+
+    <style>
+        /* Custom background image */
+        .gradient-background {
+            background-color: #f3f4f6;
+            background-image: url('/static/background.jpg');
+            background-size: cover;
+            background-position: center;
+            background-repeat: no-repeat;
+        }
+
+        /* Add a slight animation to the button on hover */
+        .register-button {
+            transition: all 0.3s ease-in-out;
+        }
+
+        .register-button:hover {
+            transform: translateY(-2px) scale(1.005);
+            box-shadow: 0 10px 15px -3px rgba(124, 58, 237, 0.5), 0 4px 6px -2px rgba(124, 58, 237, 0.05);
+        }
+    </style>
+
+</head>
+
+<body class="gradient-background min-h-screen font-sans flex items-center justify-center p-4">
+
+    <!-- Language Selector - Floating Top Right -->
+    <div class="fixed top-6 right-6 z-50">
+        <div class="relative inline-block text-left">
+            <select id="languageSelect" 
+                class="block w-full px-4 py-2 text-sm font-semibold text-gray-700 bg-white border border-primary-200 rounded-xl shadow-soft focus:outline-none focus:ring-2 focus:ring-primary-600 focus:border-primary-600 cursor-pointer appearance-none pr-10 transition duration-200 hover:border-primary-400">
+                <option value="en">🇺🇸 English</option>
+                <option value="hi">🇮🇳 हिन्दी (Hindi)</option>
+                <option value="mr">🇮🇳 मराठी (Marathi)</option>
+            </select>
+            <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-3 text-primary-600">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
+                </svg>
+            </div>
+        </div>
+    </div>
+
+    <div class="w-full max-w-3xl bg-white p-8 sm:p-10 rounded-3xl shadow-xl-strong border border-primary-100/50">
+
+        <a href="/" class="flex justify-center items-center space-x-3 mb-8">
+            <div class="p-2 bg-primary-600 rounded-full shadow-lg">
+                <span class="text-2xl sm:text-3xl text-white block">🎤</span>
+            </div>
+            <h1 class="text-3xl sm:text-4xl font-extrabold text-gray-900 tracking-tight" id="brandTitle">
+                <span class="text-primary-600">AI</span> Voice Forms
+            </h1>
+        </a>
+
+        <h2 class="text-2xl font-bold text-gray-900 mb-8 text-center" id="regHeader">
+            Register for Your Account
+        </h2>
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+        <div class="mb-6 space-y-3">
+            {% for cat, msg in messages %}
+            <div class="p-4 rounded-xl text-base border font-medium
+                {% if cat=='error' %}
+                    bg-danger-50 text-danger-600 border-danger-100
+                {% elif cat=='success' %}
+                    bg-success-50 text-success-600 border-success-100
+                {% else %}
+                    bg-gray-100 text-gray-800 border-gray-200
+                {% endif %}
+            ">
+                {{ msg }}
+            </div>
+            {% endfor %}
+        </div>
+        {% endif %}
+        {% endwith %}
+
+        <form method="post" action="/register" id="registrationForm" class="space-y-6">
+            <input type="hidden" name="lang" id="form_lang" value="en">
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+
+                <div class="relative">
+                    <label for="fullname" class="block text-sm font-semibold text-gray-700 mb-2" id="regFullNameLabel">Full Name</label>
+                    <input type="text" id="fullname" name="fullname"
+                        class="w-full px-5 py-2.5 pr-12 border border-gray-300 rounded-xl shadow-inner bg-gray-50 
+                              focus:outline-none focus:ring-2 focus:ring-primary-600 focus:border-primary-600 transition duration-200" oninput="validateFullName()">
+                    <p id="fullnameError" class="mt-1 text-sm text-danger-600 hidden"></p>
+
+                    <button type="button" onclick="startVoice('fullname')" class="absolute right-3 top-10">🎤</button>
+                </div>
+
+
+
+                <div class="relative">
+                    <label for="mobile" class="block text-sm font-semibold text-gray-700 mb-2" id="regMobileLabel">Mobile (10 digits, starts with 6-9)</label>
+                    <input type="text" id="mobile" name="mobile"
+                        class="w-full px-5 py-2.5 pr-12 border border-gray-300 rounded-xl shadow-inner bg-gray-50 
+                              focus:outline-none focus:ring-2 focus:ring-primary-600 focus:border-primary-600 transition duration-200"
+                        oninput="validateMobile()">
+                    <p id="mobileError" class="mt-1 text-sm text-danger-600 hidden"></p>
+
+                    <button type="button" onclick="startVoice('mobile')" class="absolute right-3 top-10">🎤</button>
+                </div>
+
+
+
+                <div class="relative">
+                    <label for="aadhaar" class="block text-sm font-semibold text-gray-700 mb-2" id="regAadhaarLabel">Aadhaar</label>
+                    <input type="text" id="aadhaar" name="aadhaar"
+                        class="w-full px-5 py-2.5 pr-12 border border-gray-300 rounded-xl shadow-inner bg-gray-50 
+                              focus:outline-none focus:ring-2 focus:ring-primary-600 focus:border-primary-600 transition duration-200"
+                        oninput="validateAadhaar()">
+                    <p id="aadhaarError" class="mt-1 text-sm text-danger-600 hidden"></p>
+
+                    <button type="button" onclick="startVoice('aadhaar')" class="absolute right-3 top-10">🎤</button>
+                </div>
+
+
+
+                <div class="relative">
+                    <label for="password" class="block text-sm font-semibold text-gray-700 mb-2" id="regPasswordLabel">Password</label>
+                    <input type="password" id="password" name="password"
+                        class="w-full px-5 py-2.5 pr-20 border border-gray-300 rounded-xl shadow-inner bg-gray-50 
+                              focus:outline-none focus:ring-2 focus:ring-primary-600 focus:border-primary-600 transition duration-200" oninput="validatePassword()">
+                    <p id="passwordError" class="mt-1 text-sm text-danger-600 hidden"></p>
+
+                    <button type="button" onclick="togglePassword('password', this)"
+                        class="absolute right-10 top-10">👁️</button>
+                    <button type="button" onclick="startVoice('password')" class="absolute right-3 top-10">🎤</button>
+                </div>
+
+
+
+                <div class="relative">
+                    <label for="confirm" class="block text-sm font-semibold text-gray-700 mb-2" id="regConfirmPasswordLabel">Confirm Password</label>
+                    <input type="password" id="confirm" name="confirm"
+                        class="w-full px-5 py-2.5 pr-20 border border-gray-300 rounded-xl shadow-inner bg-gray-50 
+                              focus:outline-none focus:ring-2 focus:ring-primary-600 focus:border-primary-600 transition duration-200"
+                        oninput="validateConfirmPassword()">
+                    <p id="confirmError" class="mt-1 text-sm text-danger-600 hidden"></p>
+
+                    <button type="button" onclick="togglePassword('confirm', this)"
+                        class="absolute right-10 top-10">👁️</button>
+                    <button type="button" onclick="startVoice('confirm')" class="absolute right-3 top-10">🎤</button>
+                </div>
+
+
+
+                <div class="relative md:col-span-2">
+                    <label for="address" class="block text-sm font-semibold text-gray-700 mb-2" id="regAddressLabel">Address</label>
+                    <textarea id="address" name="address" rows="3"
+                        class="w-full px-5 py-2.5 pr-12 border border-gray-300 rounded-xl shadow-inner bg-gray-50 
+                                 focus:outline-none focus:ring-2 focus:ring-primary-600 focus:border-primary-600 transition duration-200"
+                        oninput="validateAddress()"></textarea>
+
+                    <p id="addressError" class="mt-1 text-sm text-danger-600 hidden"></p>
+
+                    <button type="button" onclick="startVoice('address')" class="absolute right-3 top-10">🎤</button>
+                </div>
+
+
+
+            </div>
+
+            <div class="flex justify-end mt-2">
+                <button type="button" id="regChangePasswordBtn" onclick="openChangePasswordModal()" class="text-sm font-bold text-primary-600 hover:text-primary-700">
+                    Change Password?
+                </button>
+            </div>
+
+            <div class="pt-2">
+                <button type="button" id="reviewBtn"
+                    class="register-button w-full py-3 px-4 bg-primary-600 text-white text-xl font-extrabold rounded-xl shadow-lg hover:bg-primary-700 focus:ring-4 focus:ring-offset-2 focus:ring-primary-600/50">
+                    <span id="regReviewBtnText">✅ Review & Register</span>
+                </button>
+            </div>
+        </form>
+
+        <p class="mt-8 text-center text-base text-gray-600">
+            <span id="hasAccountText">Already have an account?</span>
+            <a href="/login" class="font-bold text-primary-600 hover:text-primary-700 transition duration-150">
+                <span id="loginLink">Login Here</span>
+            </a>
+        </p>
+
+    </div>
+    <script>
+        // Language is initialized by lang.js via initLanguage() automatically.
+        // We just ensure the select dropdown visual state is correct on DOMContentLoaded.
+        document.addEventListener('DOMContentLoaded', () => {
+            const savedLang = localStorage.getItem('lang') || 'en';
+            const select = document.getElementById('languageSelect');
+            if (select) select.value = savedLang;
+        });
+
+        function togglePassword(id, btn) {
+            const el = document.getElementById(id);
+            if (el.type === "password") {
+                el.type = "text";
+                if (btn) btn.textContent = "🙈";
+            } else {
+                el.type = "password";
+                if (btn) btn.textContent = "👁️";
+            }
+        }
+
+        async function extractNLP(text, fieldId) {
+            const el = document.getElementById(fieldId);
+            try {
+                const response = await fetch('/api/extract-nlp', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        text: text,
+                        field_id: el.id,
+                        field_name: el.name,
+                        field_type: el.type
+                    })
+                });
+                const data = await response.json();
+                return data.extracted || text;
+            } catch (error) {
+                console.error('NLP Extraction Error:', error);
+                return text;
+            }
+        }
+
+        async function startVoice(fieldId) {
+            if (!('webkitSpeechRecognition' in window)) {
+                alert("Voice input not supported");
+                return;
+            }
+
+            const recognition = new webkitSpeechRecognition();
+            recognition.lang = 'en-IN';
+
+            recognition.onresult = async function (event) {
+                let text = event.results[0][0].transcript.trim();
+
+                // Extract using Backend NLP
+                const extracted = await extractNLP(text, fieldId);
+
+                document.getElementById(fieldId).value = extracted;
+                // Trigger validation
+                const inputEvent = new Event('input', { bubbles: true });
+                document.getElementById(fieldId).dispatchEvent(inputEvent);
+            };
+
+            recognition.start();
+        }
+
+        function showError(id, msg) {
+            const el = document.getElementById(id);
+            if (el) {
+                el.textContent = msg;
+                el.classList.remove("hidden");
+            }
+        }
+
+        function hideError(id) {
+            const el = document.getElementById(id);
+            if (el) el.classList.add("hidden");
+        }
+
+        function openChangePasswordModal() {
+            document.getElementById("changePasswordModal").classList.remove("hidden");
+        }
+
+        function closeChangePasswordModal() {
+            document.getElementById("changePasswordModal").classList.add("hidden");
+            document.getElementById("oldPasswordInput").value = "";
+            document.getElementById("newPasswordInput").value = "";
+        }
+
+        async function submitChangePassword() {
+            const mobile = document.getElementById("mobile").value;
+            const oldPass = document.getElementById("oldPasswordInput").value;
+            const newPass = document.getElementById("newPasswordInput").value;
+            
+            if (!mobile || mobile.length !== 10) {
+                alert("Please enter a valid 10-digit mobile number in the main form first.");
+                return;
+            }
+            if (!oldPass || !newPass) {
+                alert("Please enter both old and new passwords.");
+                return;
+            }
+            try {
+                const response = await fetch('/api/reset-password', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({mobile: mobile, old_password: oldPass, new_password: newPass})
+                });
+                const data = await response.json();
+                if (data.status === "success") {
+                    alert("Password changed successfully! You can now login with your new password.");
+                    closeChangePasswordModal();
+                } else {
+                    alert("Error: " + data.message);
+                }
+            } catch(e) {
+                alert("An error occurred while changing the password.");
+            }
+        }
+
+        /* Full Name */
+        function validateFullName() {
+            const v = document.getElementById('fullname').value.trim();
+            /^[A-Za-z]+( [A-Za-z]+)*$/.test(v)
+                ? hideError("fullnameError")
+                : showError("fullnameError", "Only letters with single spaces allowed");
+        }
+
+        /* Mobile */
+        function validateMobile() {
+            const el = document.getElementById('mobile');
+            if (!el) return;
+            el.value = el.value.replace(/\D/g, "");
+            /^[6-9]\d{9}$/.test(el.value)
+                ? hideError("mobileError")
+                : showError("mobileError", "Mobile must be 10 digits starting with 6, 7, 8, or 9");
+        }
+
+        /* Aadhaar */
+        function validateAadhaar() {
+            const el = document.getElementById('aadhaar');
+            if (!el) return;
+            el.value = el.value.replace(/\D/g, "");
+            el.value.length === 12
+                ? hideError("aadhaarError")
+                : showError("aadhaarError", "Aadhaar must be exactly 12 digits");
+        }
+
+        /* Password */
+        function validatePassword() {
+            const el = document.getElementById('password');
+            if (!el) return;
+            const val = el.value;
+            // Strength check: 8+ chars, upper, lower, digit, special
+            const isStrong = val.length >= 8 &&
+                           /[A-Z]/.test(val) &&
+                           /[a-z]/.test(val) &&
+                           /[0-9]/.test(val) &&
+                           /[^A-Za-z0-9]/.test(val);
+            
+            if (isStrong) {
+                hideError("passwordError");
+            } else {
+                const msg = typeof getValMsg === 'function' ? getValMsg('password_complex', "8+ chars, upper, lower, digit, special") : "8+ chars, upper, lower, digit, special";
+                showError("passwordError", msg);
+            }
+        }
+
+        /* Confirm Password */
+        function validateConfirmPassword() {
+            const confirm = document.getElementById('confirm');
+            const password = document.getElementById('password');
+            if (!confirm || !password) return;
+            confirm.value === password.value
+                ? hideError("confirmError")
+                : showError("confirmError", "Passwords do not match");
+        }
+
+        /* Address */
+        function validateAddress() {
+            const el = document.getElementById('address');
+            if (!el) return;
+            el.value.trim().length >= 10
+                ? hideError("addressError")
+                : showError("addressError", "Address must be at least 10 characters");
+        }
+
+        document.getElementById('reviewBtn').addEventListener('click', () => {
+            // Basic validation check before opening modal
+            const inputs = document.querySelectorAll('#registrationForm input, #registrationForm textarea');
+            let firstError = null;
+            inputs.forEach(input => {
+                const errorId = input.id + "Error";
+                const errorEl = document.getElementById(errorId);
+                if (errorEl && !errorEl.classList.contains('hidden')) {
+                    if (!firstError) firstError = input;
+                }
+                if (input.required && !input.value.trim()) {
+                    // trigger validation
+                    const event = new Event('input', { bubbles: true });
+                    input.dispatchEvent(event);
+                    if (!firstError) firstError = input;
+                }
+            });
+
+            if (firstError) {
+                firstError.focus();
+                alert("Please fix errors before reviewing.");
+                return;
+            }
+
+            openReviewModal();
+        });
+
+        function formatLabel(key) {
+            return key.replace(/_/g, " ").replace(/\b\w/g, l => l.toUpperCase());
+        }
+
+        function openReviewModal() {
+            const form = document.getElementById("registrationForm");
+            const fd = new FormData(form);
+            let html = `<div class="grid grid-cols-1 md:grid-cols-2 gap-4">`;
+
+            for (let [key, value] of fd.entries()) {
+                if (key === 'password' || key === 'confirm') continue;
+                let label = formatLabel(key);
+                let displayValue = value || "—";
+
+                const labelEl = form.querySelector(`label[for="${key}"]`);
+                if (labelEl) label = labelEl.innerText.replace(/\*/g, '').trim();
+
+                html += `
+                    <div class="bg-gray-50 border border-gray-200 rounded-xl p-4 flex items-start gap-3">
+                        <div class="text-primary-600 mt-1"><i class="fas fa-id-card"></i></div>
+                        <div>
+                            <p class="text-xs text-gray-500 font-semibold">${label}</p>
+                            <p class="text-sm font-bold text-gray-900 mt-1">${displayValue}</p>
+                        </div>
+                    </div>
+                `;
+            }
+            html += `</div>`;
+            document.getElementById("reviewContent").innerHTML = html;
+            document.getElementById("reviewModal").classList.remove("hidden");
+        }
+
+        function closeReviewModal() {
+            document.getElementById("reviewModal").classList.add("hidden");
+        }
+
+        function readFormAloud() {
+            const container = document.getElementById('reviewContent');
+            if (!container) return;
+            const lang = localStorage.getItem('lang') || 'en';
+            const translations = {
+                en: { is: " is ", joiner: ". " },
+                hi: { is: " है ", joiner: ", " },
+                mr: { is: " आहे ", joiner: ", " }
+            };
+            const t = translations[lang] || translations.en;
+            const rows = container.querySelectorAll('.grid > div');
+            let segments = [];
+            rows.forEach(r => {
+                const ps = r.querySelectorAll('p');
+                if (ps.length >= 2) {
+                    segments.push(ps[0].innerText.trim() + t.is + ps[1].innerText.trim());
+                }
+            });
+            const text = segments.length > 0 ? segments.join(t.joiner) : container.innerText;
+            
+            const intros = {
+                en: "Here is your registration review: ",
+                hi: "यहाँ आपके पंजीकरण की समीक्षा है: ",
+                mr: "येथे तुमच्या नोंदणीचे पुनरावलोकन आहे: "
+            };
+            const finalText = (intros[lang] || intros.en) + text;
+
+            if (!window.speechSynthesis) return;
+            
+            window.speechSynthesis.cancel();
+            window.speechSynthesis.resume();
+
+            const utterance = new SpeechSynthesisUtterance(finalText);
+            const targetLocale = lang === 'hi' ? 'hi-IN' : (lang === 'mr' ? 'mr-IN' : 'en-IN');
+            utterance.lang = targetLocale;
+
+            const speak = () => {
+                const voices = window.speechSynthesis.getVoices();
+                if (voices.length > 0) {
+                    let bestVoice = voices.find(v => v.lang === targetLocale || v.lang.replace('_', '-') === targetLocale) ||
+                                  voices.find(v => v.lang.startsWith(lang));
+                    
+                    if (!bestVoice && lang === "mr") {
+                        bestVoice = voices.find(v => v.lang.startsWith("hi"));
+                    }
+
+                    if (bestVoice) {
+                        utterance.voice = bestVoice;
+                        utterance.lang = bestVoice.lang;
+                    }
+                }
+                setTimeout(() => {
+                    window.speechSynthesis.speak(utterance);
+                }, 100);
+            };
+
+            if (window.speechSynthesis.getVoices().length > 0) {
+                speak();
+            } else {
+                window.speechSynthesis.onvoiceschanged = speak;
+            }
+        }
+
+        function stopReadAloud() {
+            if (window.speechSynthesis) {
+                window.speechSynthesis.cancel();
+            }
+        }
+
+        function downloadPDF() {
+            const element = document.getElementById("reviewContent");
+            html2pdf().from(element).set({
+                margin: 10,
+                filename: 'Registration_Review.pdf',
+                html2canvas: { scale: 2 },
+                jsPDF: { orientation: 'portrait', unit: 'mm', format: 'a4' }
+            }).save();
+        }
+
+        function finalSubmit() {
+            document.getElementById("registrationForm").submit();
+        }
+    </script>
+
+    <!-- Review Modal HTML -->
+    <div id="reviewModal"
+        class="fixed inset-0 bg-black/60 backdrop-blur-sm hidden z-[9999] flex items-center justify-center p-4">
+        <div class="bg-white w-full max-w-4xl max-h-[90vh] rounded-3xl shadow-2xl overflow-hidden flex flex-col">
+            <div class="px-8 py-5 bg-primary-600 text-white flex justify-between items-center">
+                <div>
+                    <h2 class="text-xl font-bold" id="regReviewTitle">Review Your Details</h2>
+                    <p class="text-xs opacity-80" id="regReviewSub">Verify before final registration</p>
+                </div>
+                <button onclick="closeReviewModal()" class="text-2xl hover:text-gray-200">&times;</button>
+            </div>
+            <div id="reviewContent" class="p-8 overflow-y-auto flex-grow bg-gray-50"></div>
+            <div class="p-6 bg-white border-t flex flex-wrap justify-end gap-3">
+                <button onclick="readFormAloud()" id="regReadAloudBtn"
+                    class="px-5 py-2.5 bg-green-600 text-white font-bold rounded-xl hover:bg-green-700 transition flex items-center"><i
+                        class="fas fa-volume-up mr-2"></i> <span>Read Aloud</span></button>
+                <button onclick="stopReadAloud()" id="regStopAloudBtn"
+                    class="px-5 py-2.5 bg-red-600 text-white font-bold rounded-xl hover:bg-red-700 transition flex items-center"><i
+                        class="fas fa-stop mr-2"></i> <span class="stop-text">Stop</span></button>
+                <button onclick="downloadPDF()" id="regDownloadPdfBtn"
+                    class="px-5 py-2.5 bg-blue-600 text-white font-bold rounded-xl hover:bg-blue-700 transition flex items-center"><i
+                        class="fas fa-file-pdf mr-2"></i> <span>PDF</span></button>
+                <button onclick="finalSubmit()" id="regFinalRegisterBtn"
+                    class="px-8 py-2.5 bg-primary-600 text-white font-black rounded-xl hover:bg-primary-700 shadow-lg transform hover:scale-105 active:scale-95 transition flex items-center"><i
+                        class="fas fa-check-circle mr-2"></i> <span>FINAL REGISTER</span></button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Change Password Modal -->
+    <div id="changePasswordModal" class="fixed inset-0 bg-black/60 backdrop-blur-sm hidden z-[9999] flex items-center justify-center p-4">
+        <div class="bg-white w-full max-w-md rounded-3xl shadow-2xl p-8">
+            <div class="flex justify-between items-center mb-6">
+                <h2 class="text-xl font-bold text-gray-900" id="regChangePwdModalTitle">Change Password</h2>
+                <button onclick="closeChangePasswordModal()" class="text-gray-500 hover:text-gray-800 text-2xl">&times;</button>
+            </div>
+            <div class="space-y-4">
+                <div class="relative">
+                    <label class="block text-sm font-semibold text-gray-700 mb-1" id="regOldPasswordLabel">Old Password</label>
+                    <input type="password" id="oldPasswordInput" class="w-full px-4 py-2 pr-10 border border-gray-300 rounded-xl focus:ring-2 focus:ring-primary-600 outline-none">
+                    <button type="button" onclick="togglePassword('oldPasswordInput', this)"
+                        class="absolute right-3 top-8 text-gray-500 hover:text-primary-600">
+                        👁️
+                    </button>
+                </div>
+                <div class="relative">
+                    <label class="block text-sm font-semibold text-gray-700 mb-1" id="regNewPasswordLabel">New Password</label>
+                    <input type="password" id="newPasswordInput" class="w-full px-4 py-2 pr-10 border border-gray-300 rounded-xl focus:ring-2 focus:ring-primary-600 outline-none">
+                    <button type="button" onclick="togglePassword('newPasswordInput', this)"
+                        class="absolute right-3 top-8 text-gray-500 hover:text-primary-600">
+                        👁️
+                    </button>
+                </div>
+                <button onclick="submitChangePassword()" class="w-full py-3 bg-primary-600 text-white font-bold rounded-xl hover:bg-primary-700 mt-4 transition" id="regSavePwdBtn">Save New Password</button>
+            </div>
+        </div>
+    </div>
+
+</body>
+
+</html>

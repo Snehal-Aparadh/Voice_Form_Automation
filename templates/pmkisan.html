@@ -1,0 +1,1245 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PM-KISAN Enrollment | AI Form Filler</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            primary: {
+              50: '#f0fdf4',
+              100: '#dcfce7',
+              200: '#bbf7d0',
+              300: '#86efac',
+              400: '#4ade80',
+              500: '#22c55e',
+              600: '#16a34a',
+              700: '#15803d',
+              800: '#166534',
+              900: '#14532d',
+            },
+            danger: {
+              50: '#fef2f2',
+              600: '#dc2626',
+            }
+          },
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+          },
+          boxShadow: {
+            'inner-light': 'inset 0 2px 4px 0 rgba(0, 0, 0, 0.05)',
+            'premium': '0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05)',
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    .step-circle {
+      transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    .step-circle.active {
+      transform: scale(1.1);
+      box-shadow: 0 0 0 4px rgba(34, 197, 94, 0.2);
+    }
+
+    .form-step-content {
+      animation: fadeIn 0.5s ease-out;
+    }
+
+    @keyframes fadeIn {
+      from {
+        opacity: 0;
+        transform: translateY(10px);
+      }
+
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .mic-btn.recording {
+      animation: pulse-red 1.5s infinite;
+      background-color: #fee2e2 !important;
+      border-color: #ef4444 !important;
+      color: #dc2626 !important;
+    }
+
+    @keyframes pulse-red {
+      0% {
+        transform: scale(1);
+        box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.4);
+      }
+
+      70% {
+        transform: scale(1.05);
+        box-shadow: 0 0 0 10px rgba(239, 68, 68, 0);
+      }
+
+      100% {
+        transform: scale(1);
+        box-shadow: 0 0 0 0 rgba(239, 68, 68, 0);
+      }
+    }
+
+    .glass-card {
+      background: rgba(255, 255, 255, 0.95);
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(229, 231, 235, 0.5);
+    }
+
+    select {
+      -webkit-appearance: none;
+      -moz-appearance: none;
+      appearance: none;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke='%236B7280'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='M19 9l-7 7-7-7'%3E%3C/path%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 1rem center;
+      background-size: 1.25em;
+    }
+
+    input[type=number]::-webkit-inner-spin-button,
+    input[type=number]::-webkit-outer-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+
+    input[type=number] {
+      appearance: none;
+      -moz-appearance: textfield;
+    }
+  </style>
+</head>
+
+<body class="bg-gradient-to-br from-green-50 via-white to-emerald-50 font-sans min-h-screen p-4 md:p-6">
+
+  <!-- Navbar -->
+  <nav class="max-w-6xl mx-auto mb-8 flex flex-wrap items-center justify-between gap-4">
+    <div class="flex items-center space-x-3">
+      <div class="bg-primary-600 p-2 rounded-xl shadow-lg">
+        <i class="fas fa-seedling text-white text-xl"></i>
+      </div>
+      <div>
+        <h1 id="pmNavTitle" class="text-xl font-bold text-gray-900 leading-tight">PM-KISAN</h1>
+        <p id="pmNavSubtitle" class="text-xs text-primary-600 font-medium tracking-wide uppercase">Enrollment Portal</p>
+      </div>
+    </div>
+
+    <div class="flex items-center space-x-4">
+      <div class="flex items-center bg-white rounded-xl shadow-sm border border-gray-200 p-1">
+        <label for="languageSelect" class="sr-only">Language</label>
+        <div class="pl-2 pr-1 text-gray-400">
+          <i class="fas fa-language"></i>
+        </div>
+        <select id="languageSelect" 
+          class="bg-transparent border-none text-sm font-medium text-gray-700 py-1 pl-1 pr-8 focus:ring-0 cursor-pointer">
+          <option value="en">English</option>
+          <option value="hi">Hindi (हिन्दी)</option>
+          <option value="mr">Marathi (मराठी)</option>
+        </select>
+      </div>
+
+      <!-- Other Applicants Button -->
+      <button type="button" onclick="clearAllFields()"
+        class="bg-white hover:bg-gray-50 text-gray-700 px-4 py-2 rounded-xl border border-gray-200 shadow-sm flex items-center space-x-2 transition-all">
+        <i class="fas fa-users text-primary-600"></i>
+        <span id="pmOtherApplicants" class="text-sm font-semibold">Other Applicants</span>
+      </button>
+
+      <button type="button" id="refreshVoiceBtn" onclick="refreshVoiceEngine()"
+        class="w-10 h-10 bg-white rounded-full flex items-center justify-center text-gray-400 hover:text-primary-600 hover:shadow-md transition shadow-sm border border-gray-100"
+        title="Refresh Voice Engine">
+        <i class="fas fa-arrows-rotate"></i>
+      </button>
+
+      <button id="ocrBtn"
+        class="bg-white hover:bg-gray-50 text-gray-700 px-4 py-2 rounded-xl border border-gray-200 shadow-sm flex items-center space-x-2 transition-all">
+        <i class="fas fa-camera text-primary-600"></i>
+        <span id="pmOcrText" class="text-sm font-semibold">OCR Scan</span>
+      </button>
+
+      <a href="/index" class="text-gray-500 hover:text-gray-700 transition">
+        <i class="fas fa-times text-xl"></i>
+      </a>
+    </div>
+  </nav>
+
+  <main class="max-w-4xl mx-auto">
+    <div class="mb-4 flex items-center justify-between">
+      <div>
+        <h3 id="pmProgressTitle" class="text-lg font-bold text-gray-900 border-l-4 border-primary-500 pl-3">Application
+          Progress</h3>
+      </div>
+      <div class="text-right">
+        <span class="text-2xl font-black text-primary-600" id="completeness-percentage">0%</span>
+      </div>
+    </div>
+
+    <div class="mb-10 relative">
+      <div class="absolute top-5 left-5 right-5 h-1 bg-gray-200 -translate-y-1/2 transition-all duration-500"
+        id="progressBar">
+        <div class="h-full bg-primary-500 w-0 transition-all duration-500" id="progress-fill"></div>
+      </div>
+
+      <div class="relative flex justify-between">
+        <!-- Step 1 -->
+        <div class="step flex flex-col items-center" data-step="1">
+          <div
+            class="step-circle active w-10 h-10 rounded-full border-2 bg-white flex items-center justify-center z-10 font-bold mb-2 transition-all">
+            1</div>
+          <span class="text-xs font-semibold text-gray-500 uppercase tracking-tighter">Farmer ID</span>
+        </div>
+        <!-- Step 2 -->
+        <div class="step flex flex-col items-center" data-step="2">
+          <div
+            class="step-circle w-10 h-10 rounded-full border-2 bg-white flex items-center justify-center z-10 font-bold mb-2 transition-all">
+            2</div>
+          <span class="text-xs font-semibold text-gray-500 uppercase tracking-tighter">Personal</span>
+        </div>
+        <!-- Step 3 -->
+        <div class="step flex flex-col items-center" data-step="3">
+          <div
+            class="step-circle w-10 h-10 rounded-full border-2 bg-white flex items-center justify-center z-10 font-bold mb-2 transition-all">
+            3</div>
+          <span class="text-xs font-semibold text-gray-500 uppercase tracking-tighter">Address</span>
+        </div>
+        <!-- Step 4 -->
+        <div class="step flex flex-col items-center" data-step="4">
+          <div
+            class="step-circle w-10 h-10 rounded-full border-2 bg-white flex items-center justify-center z-10 font-bold mb-2 transition-all">
+            4</div>
+          <span class="text-xs font-semibold text-gray-500 uppercase tracking-tighter">Banking</span>
+        </div>
+        <!-- Step 5 -->
+        <div class="step flex flex-col items-center" data-step="5">
+          <div
+            class="step-circle w-10 h-10 rounded-full border-2 bg-white flex items-center justify-center z-10 font-bold mb-2 transition-all">
+            5</div>
+          <span class="text-xs font-semibold text-gray-500 uppercase tracking-tighter">Land Hold</span>
+        </div>
+        <!-- Step 6 -->
+        <div class="step flex flex-col items-center" data-step="6">
+          <div
+            class="step-circle w-10 h-10 rounded-full border-2 bg-white flex items-center justify-center z-10 font-bold mb-2 transition-all">
+            6</div>
+          <span class="text-xs font-semibold text-gray-500 uppercase tracking-tighter">Documents</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Form Sections -->
+    <div class="glass-card rounded-3xl shadow-premium overflow-hidden transition-all duration-500">
+      <form id="pmkisanForm" action="/submit_pmkisan" method="POST" enctype="multipart/form-data">
+
+        <!-- Step 1: Farmer Identification -->
+        <div class="form-step-content p-6 md:p-8" data-step="1">
+          <div class="flex items-center mb-6 pb-4 border-b border-gray-200">
+            <div class="p-3 rounded-lg bg-primary-100 text-primary-700 mr-4">
+              <i class="fas fa-id-card text-xl"></i>
+            </div>
+            <div>
+              <h3 id="pmStep1Title" class="text-2xl font-bold text-gray-900">Farmer Identification</h3>
+              <p id="pmStep1Sub" class="text-gray-600">Verify your Aadhaar and select farmer type</p>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <!-- Farmer Type -->
+            <div class="relative md:col-span-2">
+              <label for="farmer_type" class="block text-sm font-semibold text-gray-700 mb-2">Farmer Type <span
+                  class="text-danger-600">*</span></label>
+              <div class="flex">
+                <select name="farmer_type" id="farmer_type"
+                  class="w-full px-4 py-3 border border-gray-300 rounded-l-xl focus:outline-none focus:border-primary-500 shadow-inner-light">
+                  <option value="">Select Farmer Type</option>
+                  <option value="Small & Marginal Farmer">Small & Marginal Farmer (Up to 2 Hectares)</option>
+                  <option value="Landholder Farmer">Landholder Farmer (Above 2 Hectares)</option>
+                </select>
+                <button
+                  class="mic-btn flex items-center justify-center px-4 bg-gradient-to-b from-white to-primary-50 border border-l-0 border-gray-300 rounded-r-xl hover:bg-primary-50 transition"
+                  type="button" data-target="farmer_type" title="Speak Farmer Type"><span
+                    class="text-lg">🎤</span></button>
+              </div>
+            </div>
+
+            <!-- Aadhaar Number -->
+            <div class="relative">
+              <label for="aadhaar_no" class="block text-sm font-semibold text-gray-700 mb-2">Aadhaar Number <span
+                  class="text-danger-600">*</span></label>
+              <div class="flex">
+                <input type="number" name="aadhaar_no" id="aadhaar_no" maxlength="12" placeholder="12-digit number"
+                  class="w-full px-4 py-3 border border-gray-300 rounded-l-xl focus:outline-none focus:border-primary-500 shadow-inner-light"
+                  value="{{ user_data.aadhaar if user_data else '' }}">
+                <button
+                  class="mic-btn flex items-center justify-center px-4 bg-gradient-to-b from-white to-primary-50 border border-l-0 border-gray-300 rounded-r-xl hover:bg-primary-50 transition"
+                  type="button" data-target="aadhaar_no" title="Speak Aadhaar"><span class="text-lg">🎤</span></button>
+              </div>
+              <span class="error-message text-xs text-danger-600 mt-1 block" id="error_aadhaar_no"></span>
+            </div>
+
+            <!-- OTP Verification -->
+            <div class="relative">
+              <label for="aadhaar_otp" class="block text-sm font-semibold text-gray-700 mb-2">OTP Verification</label>
+              <div class="flex">
+                <input type="number" id="aadhaar_otp" placeholder="Enter 6-digit OTP"
+                  class="w-full px-4 py-3 border border-gray-300 rounded-l-xl focus:outline-none focus:border-primary-500 shadow-inner-light">
+                <button type="button" id="sendOtpBtn"
+                  class="bg-primary-600 text-white px-4 py-2 font-semibold hover:bg-primary-700 transition text-sm">Send
+                  OTP</button>
+                <button
+                  class="mic-btn flex items-center justify-center px-4 bg-gradient-to-b from-white to-primary-50 border border-l-0 border-gray-300 rounded-r-xl hover:bg-primary-50 transition"
+                  type="button" data-target="aadhaar_otp"><span class="text-lg">🎤</span></button>
+              </div>
+            </div>
+
+            <!-- Name as per Aadhaar -->
+            <div class="relative md:col-span-2">
+              <label for="aadhaar_name" class="block text-sm font-semibold text-gray-700 mb-2">Name as per Aadhaar
+                (Read-only)</label>
+              <div class="flex">
+                <input type="text" name="aadhaar_name" id="aadhaar_name" readonly
+                  class="w-full px-4 py-3 border border-gray-300 rounded-l-xl bg-gray-50 text-gray-600 focus:outline-none"
+                  value="{{ user_data.full_name if user_data else '' }}">
+                <div
+                  class="flex items-center justify-center px-4 bg-gray-100 border border-l-0 border-gray-300 rounded-r-xl">
+                  <i class="fas fa-lock text-gray-400"></i>
+                </div>
+              </div>
+            </div>
+
+            <!-- Consent -->
+            <div class="md:col-span-2 mt-2">
+              <label class="flex items-start space-x-3 cursor-pointer">
+                <input type="checkbox"
+                  class="mt-1 w-5 h-5 rounded border-gray-300 text-primary-600 focus:ring-primary-500">
+                <span id="pmAadhaarConsent" class="text-sm text-gray-600 leading-tight">I hereby give my consent for
+                  Aadhaar authentication
+                  for PM-KISAN enrollment and declare that the information provided is correct.</span>
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <!-- Step 2: Personal Details -->
+        <div class="form-step-content hidden p-6 md:p-8" data-step="2">
+          <div class="flex items-center mb-6 pb-4 border-b border-gray-200">
+            <div class="p-3 rounded-lg bg-primary-100 text-primary-700 mr-4">
+              <i class="fas fa-user-edit text-xl"></i>
+            </div>
+            <div>
+              <h3 id="pmStep2Title" class="text-2xl font-bold text-gray-900">Personal Details</h3>
+              <p id="pmStep2Sub" class="text-gray-600">Provide your basic contact and demographic information</p>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+            <!-- First Name -->
+            <div class="relative">
+              <label for="first_name" class="block text-sm font-semibold text-gray-700 mb-2">First Name <span
+                  class="text-danger-600">*</span></label>
+              <div class="flex">
+                <input type="text" name="first_name" id="first_name" placeholder="First Name"
+                  class="w-full px-4 py-3 border border-gray-300 rounded-l-xl focus:outline-none focus:border-primary-500 shadow-inner-light">
+                <button
+                  class="mic-btn flex items-center justify-center px-4 bg-gradient-to-b from-white to-primary-50 border border-l-0 border-gray-300 rounded-r-xl hover:bg-primary-50 transition"
+                  type="button" data-target="first_name"><span class="text-lg">🎤</span></button>
+              </div>
+            </div>
+            <!-- Middle Name -->
+            <div class="relative">
+              <label for="middle_name" class="block text-sm font-semibold text-gray-700 mb-2">Middle Name</label>
+              <div class="flex">
+                <input type="text" name="middle_name" id="middle_name" placeholder="Middle Name"
+                  class="w-full px-4 py-3 border border-gray-300 rounded-l-xl focus:outline-none focus:border-primary-500 shadow-inner-light">
+                <button
+                  class="mic-btn flex items-center justify-center px-4 bg-gradient-to-b from-white to-primary-50 border border-l-0 border-gray-300 rounded-r-xl hover:bg-primary-50 transition"
+                  type="button" data-target="middle_name"><span class="text-lg">🎤</span></button>
+              </div>
+            </div>
+            <!-- Last Name -->
+            <div class="relative">
+              <label for="last_name" class="block text-sm font-semibold text-gray-700 mb-2">Last Name <span
+                  class="text-danger-600">*</span></label>
+              <div class="flex">
+                <input type="text" name="last_name" id="last_name" placeholder="Last Name"
+                  class="w-full px-4 py-3 border border-gray-300 rounded-l-xl focus:outline-none focus:border-primary-500 shadow-inner-light">
+                <button
+                  class="mic-btn flex items-center justify-center px-4 bg-gradient-to-b from-white to-primary-50 border border-l-0 border-gray-300 rounded-r-xl hover:bg-primary-50 transition"
+                  type="button" data-target="last_name"><span class="text-lg">🎤</span></button>
+              </div>
+            </div>
+
+            <!-- Gender -->
+            <div class="relative">
+              <label for="gender" class="block text-sm font-semibold text-gray-700 mb-2">Gender <span
+                  class="text-danger-600">*</span></label>
+              <div class="flex">
+                <select name="gender" id="gender"
+                  class="w-full px-4 py-3 border border-gray-300 rounded-l-xl focus:outline-none focus:border-primary-500 shadow-inner-light">
+                  <option value="">Select Gender</option>
+                  <option value="Male">Male</option>
+                  <option value="Female">Female</option>
+                  <option value="Transgender">Transgender</option>
+                </select>
+                <button
+                  class="mic-btn flex items-center justify-center px-4 bg-gradient-to-b from-white to-primary-50 border border-l-0 border-gray-300 rounded-r-xl hover:bg-primary-50 transition"
+                  type="button" data-target="gender"><span class="text-lg">🎤</span></button>
+              </div>
+            </div>
+
+            <!-- Category -->
+            <div class="relative">
+              <label for="category" class="block text-sm font-semibold text-gray-700 mb-2">Category <span
+                  class="text-danger-600">*</span></label>
+              <div class="flex">
+                <select name="category" id="category"
+                  class="w-full px-4 py-3 border border-gray-300 rounded-l-xl focus:outline-none focus:border-primary-500 shadow-inner-light">
+                  <option value="">Select Category</option>
+                  <option value="General">General</option>
+                  <option value="SC">SC</option>
+                  <option value="ST">ST</option>
+                  <option value="OBC">OBC</option>
+                </select>
+                <button
+                  class="mic-btn flex items-center justify-center px-4 bg-gradient-to-b from-white to-primary-50 border border-l-0 border-gray-300 rounded-r-xl hover:bg-primary-50 transition"
+                  type="button" data-target="category"><span class="text-lg">🎤</span></button>
+              </div>
+            </div>
+
+            <!-- DOB -->
+            <div class="relative">
+              <label for="dob" class="block text-sm font-semibold text-gray-700 mb-2">Date of Birth <span
+                  class="text-danger-600">*</span></label>
+              <div class="flex">
+                <input type="date" name="dob" id="dob"
+                  class="w-full px-4 py-3 border border-gray-300 rounded-l-xl focus:outline-none focus:border-primary-500 shadow-inner-light">
+                <button
+                  class="mic-btn flex items-center justify-center px-4 bg-gradient-to-b from-white to-primary-50 border border-l-0 border-gray-300 rounded-r-xl hover:bg-primary-50 transition"
+                  type="button" data-target="dob"><span class="text-lg">🎤</span></button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Step 3: Address Details -->
+        <div class="form-step-content hidden p-6 md:p-8" data-step="3">
+          <div class="flex items-center mb-6 pb-4 border-b border-gray-200">
+            <div class="p-3 rounded-lg bg-primary-100 text-primary-700 mr-4">
+              <i class="fas fa-map-marked-alt text-xl"></i>
+            </div>
+            <div>
+              <h3 id="pmStep3Title" class="text-2xl font-bold text-gray-900">Address Details</h3>
+              <p id="pmStep3Sub" class="text-gray-600">Enter your residential address and contact</p>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <!-- State -->
+            <div class="relative">
+              <label class="block text-sm font-semibold text-gray-700 mb-2">State <span
+                  class="text-danger-600">*</span></label>
+              <div class="flex relative">
+                <select id="stateSelect" name="state" class="hidden">
+                  <option value="">Select State</option>
+                </select>
+                <div id="stateDropdown" class="w-full relative">
+                  <button type="button" id="stateBtn"
+                    class="w-full px-4 py-3 border border-gray-300 rounded-l-xl bg-white text-left shadow-inner-light">Select
+                    State</button>
+                  <div id="stateMenu"
+                    class="hidden absolute z-50 mt-1 w-full bg-white border border-gray-300 rounded-xl shadow-lg">
+                    <input type="text" id="stateSearch" placeholder="Search state..."
+                      class="w-full px-3 py-2 border-b outline-none text-sm">
+                    <ul id="stateOptions" class="max-h-40 overflow-y-auto text-sm"></ul>
+                  </div>
+                </div>
+                <button
+                  class="mic-btn flex items-center justify-center px-4 bg-gradient-to-b from-white to-primary-50 border border-l-0 border-gray-300 rounded-r-xl hover:bg-primary-50 transition"
+                  type="button" data-target="stateSelect" title="Speak State"><span class="text-lg">🎤</span></button>
+              </div>
+            </div>
+
+            <!-- District -->
+            <div class="relative">
+              <label class="block text-sm font-semibold text-gray-700 mb-2">District <span
+                  class="text-danger-600">*</span></label>
+              <div class="flex relative">
+                <select id="districtSelect" name="district" disabled class="hidden">
+                  <option value="">Select District</option>
+                </select>
+                <div id="districtDropdown" class="w-full relative">
+                  <button type="button" id="districtBtn"
+                    class="w-full px-4 py-3 border border-gray-300 rounded-l-xl bg-gray-100 text-left shadow-inner-light"
+                    disabled>Select District</button>
+                  <div id="districtMenu"
+                    class="hidden absolute z-50 mt-1 w-full bg-white border border-gray-300 rounded-xl shadow-lg">
+                    <input type="text" id="districtSearch" placeholder="Search district..."
+                      class="w-full px-3 py-2 border-b outline-none text-sm">
+                    <ul id="districtOptions" class="max-h-40 overflow-y-auto text-sm"></ul>
+                  </div>
+                </div>
+                <button
+                  class="mic-btn flex items-center justify-center px-4 bg-gradient-to-b from-white to-primary-50 border border-l-0 border-gray-300 rounded-r-xl hover:bg-primary-50 transition"
+                  type="button" data-target="districtSelect" title="Speak District"><span
+                    class="text-lg">🎤</span></button>
+              </div>
+            </div>
+
+            <!-- Taluka -->
+            <div class="relative">
+              <label class="block text-sm font-semibold text-gray-700 mb-2">Taluka / Sub-District <span
+                  class="text-danger-600">*</span></label>
+              <div class="flex relative">
+                <select id="subdistrictSelect" name="subdistrict" disabled class="hidden">
+                  <option value="">Select Sub-District</option>
+                </select>
+                <div id="subdistrictDropdown" class="w-full relative">
+                  <button type="button" id="subdistrictBtn"
+                    class="w-full px-4 py-3 border border-gray-300 rounded-l-xl bg-gray-100 text-left shadow-inner-light"
+                    disabled>Select Sub-District</button>
+                  <div id="subdistrictMenu"
+                    class="hidden absolute z-50 mt-1 w-full bg-white border border-gray-300 rounded-xl shadow-lg">
+                    <input type="text" id="subdistrictSearch" placeholder="Search sub-district..."
+                      class="w-full px-3 py-2 border-b outline-none text-sm">
+                    <ul id="subdistrictOptions" class="max-h-40 overflow-y-auto text-sm"></ul>
+                  </div>
+                </div>
+                <button
+                  class="mic-btn flex items-center justify-center px-4 bg-gradient-to-b from-white to-primary-50 border border-l-0 border-gray-300 rounded-r-xl hover:bg-primary-50 transition"
+                  type="button" data-target="subdistrictSelect" title="Speak Sub-District"><span
+                    class="text-lg">🎤</span></button>
+              </div>
+            </div>
+
+            <!-- Village -->
+            <div class="relative">
+              <label for="village" class="block text-sm font-semibold text-gray-700 mb-2">Village <span
+                  class="text-danger-600">*</span></label>
+              <div class="flex">
+                <input type="text" name="village" id="village" placeholder="Enter Village Name"
+                  class="w-full px-4 py-3 border border-gray-300 rounded-l-xl focus:outline-none focus:border-primary-500 shadow-inner-light">
+                <button
+                  class="mic-btn flex items-center justify-center px-4 bg-gradient-to-b from-white to-primary-50 border border-l-0 border-gray-300 rounded-r-xl hover:bg-primary-50 transition"
+                  type="button" data-target="village" title="Speak Village"><span class="text-lg">🎤</span></button>
+              </div>
+            </div>
+
+            <!-- PIN Code -->
+            <div class="relative">
+              <label for="pincode" class="block text-sm font-semibold text-gray-700 mb-2">PIN Code <span
+                  class="text-danger-600">*</span></label>
+              <div class="flex">
+                <input type="number" name="pincode" id="pincode" maxlength="6" placeholder="6-digit PIN"
+                  class="w-full px-4 py-3 border border-gray-300 rounded-l-xl focus:outline-none focus:border-primary-500 shadow-inner-light">
+                <button
+                  class="mic-btn flex items-center justify-center px-4 bg-gradient-to-b from-white to-primary-50 border border-l-0 border-gray-300 rounded-r-xl hover:bg-primary-50 transition"
+                  type="button" data-target="pincode" title="Speak PIN"><span class="text-lg">🎤</span></button>
+              </div>
+            </div>
+
+            <!-- Mobile Number -->
+            <div class="relative">
+              <label for="mobile" class="block text-sm font-semibold text-gray-700 mb-2">Mobile Number <span
+                  class="text-danger-600">*</span></label>
+              <div class="flex">
+                <input type="text" name="mobile" id="mobile" maxlength="10" placeholder="Starts with 6-9" oninput="this.value = this.value.replace(/\D/g, '')"
+                  class="w-full px-4 py-3 border border-gray-300 rounded-l-xl focus:outline-none focus:border-primary-500 shadow-inner-light"
+                  value="{{ user_data.mobile if user_data else '' }}">
+                <button
+                  class="mic-btn flex items-center justify-center px-4 bg-gradient-to-b from-white to-primary-50 border border-l-0 border-gray-300 rounded-r-xl hover:bg-primary-50 transition"
+                  type="button" data-target="mobile" title="Speak Mobile"><span class="text-lg">🎤</span></button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Step 4: Banking Details -->
+        <div class="form-step-content hidden p-6 md:p-8" data-step="4">
+          <div class="flex items-center mb-6 pb-4 border-b border-gray-200">
+            <div class="p-3 rounded-lg bg-primary-100 text-primary-700 mr-4">
+              <i class="fas fa-university text-xl"></i>
+            </div>
+            <div>
+              <h3 id="pmStep4Title" class="text-2xl font-bold text-gray-900">Banking Details (DBT)</h3>
+              <p id="pmStep4Sub" class="text-gray-600">Provide bank details for direct benefit transfer</p>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <!-- Account Number -->
+            <div class="relative">
+              <label for="account_no" class="block text-sm font-semibold text-gray-700 mb-2">Bank Account Number <span
+                  class="text-danger-600">*</span></label>
+              <div class="flex">
+                <input type="password" name="account_no" id="account_no" placeholder="Account Number"
+                  class="w-full px-4 py-3 border border-gray-300 rounded-l-xl focus:outline-none focus:border-primary-500 shadow-inner-light">
+                <button type="button" onclick="togglePassword('account_no')"
+                  class="px-4 bg-gradient-to-b from-white to-primary-50 border-y border-r border-gray-300 hover:bg-primary-50 transition flex items-center justify-center">
+                  <i class="fas fa-eye text-gray-400"></i>
+                </button>
+                <button
+                  class="mic-btn flex items-center justify-center px-4 bg-gradient-to-b from-white to-primary-50 border border-l-0 border-gray-300 rounded-r-xl hover:bg-primary-50 transition"
+                  type="button" data-target="account_no" title="Speak Account Number"><span
+                    class="text-lg">🎤</span></button>
+              </div>
+            </div>
+            <!-- Confirm Account Number -->
+            <div class="relative">
+              <label for="confirm_account" class="block text-sm font-semibold text-gray-700 mb-2">Confirm Account Number
+                <span class="text-danger-600">*</span></label>
+              <div class="flex">
+                <input type="number" name="confirm_account" id="confirm_account" placeholder="Re-enter Account Number"
+                  class="w-full px-4 py-3 border border-gray-300 rounded-l-xl focus:outline-none focus:border-primary-500 shadow-inner-light">
+                <button
+                  class="mic-btn flex items-center justify-center px-4 bg-gradient-to-b from-white to-primary-50 border border-l-0 border-gray-300 rounded-r-xl hover:bg-primary-50 transition"
+                  type="button" data-target="confirm_account"><span class="text-lg">🎤</span></button>
+              </div>
+              <span class="error-message text-xs text-danger-600 mt-1 block" id="error_confirm_account"></span>
+            </div>
+
+            <!-- IFSC Code -->
+            <div class="relative">
+              <label for="ifsc" class="block text-sm font-semibold text-gray-700 mb-2">IFSC Code <span
+                  class="text-danger-600">*</span></label>
+              <div class="flex">
+                <input type="text" name="ifsc" id="ifsc" maxlength="11" placeholder="SBIN0001234"
+                  class="w-full px-4 py-3 border border-gray-300 rounded-l-xl focus:outline-none focus:border-primary-500 shadow-inner-light uppercase">
+                <button
+                  class="mic-btn flex items-center justify-center px-4 bg-gradient-to-b from-white to-primary-50 border border-l-0 border-gray-300 rounded-r-xl hover:bg-primary-50 transition"
+                  type="button" data-target="ifsc" title="Speak IFSC"><span class="text-lg">🎤</span></button>
+              </div>
+            </div>
+
+            <!-- Bank Name -->
+            <div class="relative">
+              <label for="bank_name" class="block text-sm font-semibold text-gray-700 mb-2">Bank Name
+                (Auto-fetched)</label>
+              <div class="flex">
+                <input type="text" name="bank_name" id="bank_name" readonly placeholder="Fetching from IFSC..."
+                  class="w-full px-4 py-3 border border-gray-300 rounded-l-xl bg-gray-50 text-gray-600 focus:outline-none">
+                <div
+                  class="flex items-center justify-center px-4 bg-gray-100 border border-l-0 border-gray-300 rounded-r-xl">
+                  <i class="fas fa-lock text-gray-400"></i>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Step 5: Land Holding Details -->
+        <div class="form-step-content hidden p-6 md:p-8" data-step="5">
+          <div class="flex items-center mb-6 pb-4 border-b border-gray-200">
+            <div class="p-3 rounded-lg bg-primary-100 text-primary-700 mr-4">
+              <i class="fas fa-mountain-sun text-xl"></i>
+            </div>
+            <div>
+              <h3 id="pmStep5Title" class="text-2xl font-bold text-gray-900">Land Holding Details</h3>
+              <p id="pmStep5Sub" class="text-gray-600">Enter ownership type and specific land record details</p>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <!-- Ownership Type -->
+            <div class="relative">
+              <label for="ownership_type" class="block text-sm font-semibold text-gray-700 mb-2">Ownership Type <span
+                  class="text-danger-600">*</span></label>
+              <div class="flex">
+                <select name="ownership_type" id="ownership_type"
+                  class="w-full px-4 py-3 border border-gray-300 rounded-l-xl focus:outline-none focus:border-primary-500 shadow-inner-light">
+                  <option value="">Select Ownership</option>
+                  <option value="Single">Own (Self) Land</option>
+                  <option value="Joint">Joint Land Holding</option>
+                </select>
+                <button
+                  class="mic-btn flex items-center justify-center px-4 bg-gradient-to-b from-white to-primary-50 border border-l-0 border-gray-300 rounded-r-xl hover:bg-primary-50 transition"
+                  type="button" data-target="ownership_type"><span class="text-lg">🎤</span></button>
+              </div>
+            </div>
+
+            <!-- Total Land Area -->
+            <div class="relative">
+              <label for="total_land" class="block text-sm font-semibold text-gray-700 mb-2">Total Land Area (Hectares)
+                <span class="text-danger-600">*</span></label>
+              <div class="flex">
+                <input type="number" step="0.0001" name="total_land" id="total_land" placeholder="e.g., 1.5"
+                  class="w-full px-4 py-3 border border-gray-300 rounded-l-xl focus:outline-none focus:border-primary-500 shadow-inner-light">
+                <button
+                  class="mic-btn flex items-center justify-center px-4 bg-gradient-to-b from-white to-primary-50 border border-l-0 border-gray-300 rounded-r-xl hover:bg-primary-50 transition"
+                  type="button" data-target="total_land"><span class="text-lg">🎤</span></button>
+              </div>
+            </div>
+
+            <!-- Survey Details Section (Repeater Concept) -->
+            <div class="md:col-span-2 mt-4">
+              <div class="flex items-center justify-between mb-4">
+                <h4 id="pmLandRecordsTitle" class="text-lg font-bold text-gray-800">Survey / Khasra Details</h4>
+                <button type="button" id="addLandBtn"
+                  class="bg-primary-100 text-primary-700 px-4 py-2 rounded-lg text-sm font-semibold hover:bg-primary-200 transition">+
+                  Add Record</button>
+              </div>
+
+              <div id="landRecordsList" class="space-y-4">
+                <!-- Initial Row -->
+                <div
+                  class="grid grid-cols-1 md:grid-cols-4 gap-4 p-4 border border-gray-100 rounded-2xl bg-gray-50/50 relative">
+                  <div>
+                    <label for="land_khasra_0" class="block text-xs font-bold text-gray-500 mb-1">Survey/Khasra No.</label>
+                    <div class="flex">
+                      <input type="text" inputmode="decimal" pattern="[0-9]*\.?[0-9]*" name="land_khasra[]" id="land_khasra_0" placeholder="e.g. 123.5"
+                        class="w-full px-3 py-2 border border-r-0 rounded-l-lg text-sm focus:outline-none focus:border-primary-500">
+                      <button class="mic-btn px-3 bg-white border border-l-0 rounded-r-lg hover:bg-gray-50 transition" type="button" data-target="land_khasra_0">🎤</button>
+                    </div>
+                  </div>
+                  <div>
+                    <label for="land_khata_0" class="block text-xs font-bold text-gray-500 mb-1">Khata No.</label>
+                    <div class="flex">
+                      <input type="text" inputmode="decimal" pattern="[0-9]*\.?[0-9]*" name="land_khata[]" id="land_khata_0" placeholder="e.g. 45.5"
+                        class="w-full px-3 py-2 border border-r-0 rounded-l-lg text-sm focus:outline-none focus:border-primary-500">
+                      <button class="mic-btn px-3 bg-white border border-l-0 rounded-r-lg hover:bg-gray-50 transition" type="button" data-target="land_khata_0">🎤</button>
+                    </div>
+                  </div>
+                  <div>
+                    <label for="land_area_part_0" class="block text-xs font-bold text-gray-500 mb-1">Area (Hec)</label>
+                    <div class="flex">
+                      <input type="number" step="0.01" name="land_area_part[]" id="land_area_part_0" placeholder="Area"
+                        class="w-full px-3 py-2 border border-r-0 rounded-l-lg text-sm focus:outline-none focus:border-primary-500">
+                      <button class="mic-btn px-3 bg-white border border-l-0 rounded-r-lg hover:bg-gray-50 transition" type="button" data-target="land_area_part_0">🎤</button>
+                    </div>
+                  </div>
+                  <div class="flex items-end">
+                    <button type="button" class="text-danger-600 hover:text-danger-700 p-2"><i
+                        class="fas fa-trash-alt"></i></button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Step 6: Documents & Declaration -->
+        <div class="form-step-content hidden p-6 md:p-8" data-step="6">
+          <div class="flex items-center mb-6 pb-4 border-b border-gray-200">
+            <div class="p-3 rounded-lg bg-primary-100 text-primary-700 mr-4">
+              <i class="fas fa-file-upload text-xl"></i>
+            </div>
+            <div>
+              <h3 id="pmStep6Title" class="text-2xl font-bold text-gray-900">Verification & Documents</h3>
+              <p id="pmStep6Sub" class="text-gray-600">Upload proofs and sign the declaration</p>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+            <!-- Land Record Upload -->
+            <div class="relative">
+              <label for="doc_land" class="block text-sm font-semibold text-gray-700 mb-2">Land Ownership Proof (7/12,
+                Patta, etc.) <span class="text-danger-600">*</span></label>
+              <div
+                class="border-2 border-dashed border-gray-300 rounded-2xl p-6 transition hover:border-primary-400 bg-gray-50/50 flex flex-col items-center justify-center text-center">
+                <div id="preview_doc_land" class="hidden w-24 h-24 mb-3 rounded-xl overflow-hidden border-2 border-primary-100 shadow-sm aspect-square">
+                  <img id="img_doc_land" src="" class="w-full h-full object-cover">
+                </div>
+                <i id="icon_doc_land" class="fas fa-cloud-upload-alt text-3xl text-gray-400 mb-3"></i>
+                <input type="file" name="doc_land" id="doc_land" class="hidden" accept=".pdf,.jpg,.jpeg,.png">
+                <button type="button" onclick="document.getElementById('doc_land').click()"
+                  class="text-primary-600 font-bold hover:underline mb-1">Choose File</button>
+                <p class="text-xs text-gray-400">PDF, JPG or PNG</p>
+                <span id="fileName_doc_land" class="text-xs font-medium text-primary-700 mt-2"></span>
+              </div>
+            </div>
+
+            <!-- Passbook Upload -->
+            <div class="relative">
+              <label for="doc_passbook" class="block text-sm font-semibold text-gray-700 mb-2">Bank Passbook
+                Copy</label>
+              <div
+                class="border-2 border-dashed border-gray-300 rounded-2xl p-6 transition hover:border-primary-400 bg-gray-50/50 flex flex-col items-center justify-center text-center">
+                <div id="preview_doc_passbook" class="hidden w-24 h-24 mb-3 rounded-xl overflow-hidden border-2 border-primary-100 shadow-sm aspect-square">
+                  <img id="img_doc_passbook" src="" class="w-full h-full object-cover">
+                </div>
+                <i id="icon_doc_passbook" class="fas fa-image text-3xl text-gray-400 mb-3"></i>
+                <input type="file" name="doc_passbook" id="doc_passbook" class="hidden" accept=".pdf,.jpg,.jpeg,.png">
+                <button type="button" onclick="document.getElementById('doc_passbook').click()"
+                  class="text-primary-600 font-bold hover:underline mb-1">Choose File</button>
+                <p class="text-xs text-gray-400">Clear scan of first page</p>
+                <span id="fileName_doc_passbook" class="text-xs font-medium text-primary-700 mt-2"></span>
+              </div>
+            </div>
+
+            <!-- Place -->
+            <div class="relative">
+              <label for="place" class="block text-sm font-semibold text-gray-700 mb-2">Place <span
+                  class="text-danger-600">*</span></label>
+              <div class="flex">
+                <input type="text" name="place" id="place" placeholder="Enter Place"
+                  class="w-full px-4 py-3 border border-gray-300 rounded-l-xl focus:outline-none focus:border-primary-500 shadow-inner-light">
+                <button
+                  class="mic-btn flex items-center justify-center px-4 bg-gradient-to-b from-white to-primary-50 border border-l-0 border-gray-300 rounded-r-xl hover:bg-primary-50 transition"
+                  type="button" data-target="place"><span class="text-lg">🎤</span></button>
+              </div>
+            </div>
+
+            <!-- Date -->
+            <div class="relative">
+              <label class="block text-sm font-semibold text-gray-700 mb-2">Date</label>
+              <input type="text" id="current_date" readonly
+                class="w-full px-4 py-3 border border-gray-200 rounded-xl bg-gray-50 text-gray-500 font-medium">
+            </div>
+
+            <!-- Final Declaration -->
+            <div class="md:col-span-2 p-6 bg-primary-50 border border-primary-100 rounded-3xl mt-4">
+              <label class="flex items-start space-x-4 cursor-pointer">
+                <input type="checkbox" id="declaration"
+                  class="mt-1.5 w-6 h-6 rounded-lg border-primary-300 text-primary-600 focus:ring-primary-400">
+                <div class="space-y-1">
+                  <span id="pmSelfDeclTitle"
+                    class="text-sm md:text-base font-bold text-primary-900 block uppercase tracking-tight">Self
+                    Declaration</span>
+                  <p id="pmSelfDeclText" class="text-sm text-primary-800 leading-relaxed font-medium italic">
+                    "I certify that the information furnished above is true and correct and I am eligible under PM-KISAN
+                    scheme. I understand that false information will lead to disqualification and legal action."
+                  </p>
+                </div>
+              </label>
+            <div class="mt-6 grid grid-cols-1 md:grid-cols-2 gap-6">
+              <div class="relative">
+                <label class="block text-[10px] font-black text-gray-400 uppercase tracking-widest mb-2">Declaration Date</label>
+                <input type="date" id="decl_date" name="decl_date" readonly
+                  class="w-full px-5 py-3 bg-white/50 border border-gray-100 rounded-2xl text-sm font-bold text-gray-700 outline-none">
+              </div>
+              <div class="relative">
+                <label class="block text-[10px] font-black text-gray-400 uppercase tracking-widest mb-2">Place</label>
+                <input type="text" id="decl_place" name="decl_place" placeholder="Enter Place"
+                  class="w-full px-5 py-3 bg-white border border-gray-100 rounded-2xl text-sm font-bold text-gray-700 outline-none focus:ring-4 focus:ring-primary-50 transition-all">
+              </div>
+            </div>
+            <span class="error-message text-xs text-danger-600 mt-2 block font-bold" id="error_declaration"></span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Form Footer Buttons -->
+        <div
+          class="p-6 md:p-8 bg-gray-50/80 border-t border-gray-200 flex flex-wrap-reverse items-center justify-between gap-4">
+          <button type="button" id="prevBtn"
+            class="hidden px-8 py-3.5 bg-white border border-gray-300 rounded-2xl text-gray-700 font-bold hover:bg-gray-50 transition shadow-sm flex items-center space-x-2">
+            <i class="fas fa-arrow-left"></i>
+            <span>Previous</span>
+          </button>
+
+          <div class="flex items-center space-x-4 ml-auto">
+            <button type="button" id="nextBtn"
+              class="px-8 py-3.5 bg-primary-600 text-white rounded-2xl font-bold hover:bg-primary-700 transition shadow-lg shadow-primary-200 flex items-center space-x-2">
+              <span>Next</span>
+              <i class="fas fa-arrow-right"></i>
+            </button>
+
+            <button type="button" id="submitFinalBtn"
+              class="hidden px-10 py-4 bg-gradient-to-r from-emerald-600 to-green-600 text-white rounded-2xl font-extrabold hover:from-emerald-700 hover:to-green-700 transition shadow-xl shadow-green-200 border-b-4 border-green-800 active:border-b-0 active:translate-y-1 flex items-center">
+              <span id="pmkisanSubmitText">Review & Submit</span> <i class="fas fa-paper-plane ml-3"></i>
+            </button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </main>
+
+  <!-- Review Modal -->
+  <div id="reviewModal"
+    class="hidden fixed inset-0 z-[100] overflow-y-auto bg-gray-900/60 backdrop-blur-sm p-4 flex items-center justify-center">
+    <div
+      class="bg-white rounded-3xl shadow-2xl w-full max-w-4xl max-h-[90vh] overflow-hidden flex flex-col transform transition-all">
+      <div
+        class="p-6 bg-gradient-to-r from-primary-600 to-green-600 text-white flex justify-between items-center shadow-lg">
+        <div>
+          <h3 id="pmReviewTitle" class="text-2xl font-black tracking-tight">Review Application</h3>
+          <p id="pmReviewSub" class="text-primary-100 text-sm font-medium">Verify your details before final submission
+          </p>
+        </div>
+        <button onclick="closeReviewModal()"
+          class="w-10 h-10 rounded-full bg-white/20 flex items-center justify-center hover:bg-white/30 transition">
+          <i class="fas fa-times text-xl"></i>
+        </button>
+      </div>
+      <div id="reviewContent" class="p-8 overflow-y-auto flex-grow bg-gray-50/50">
+        <!-- populated via js -->
+      </div>
+      <div class="p-6 bg-white border-t border-gray-100 flex flex-wrap gap-4 justify-between items-center">
+        <div class="flex items-center space-x-4">
+          <button onclick="readFormAloud()"
+            class="bg-primary-50 text-primary-700 px-6 py-3 rounded-2xl font-bold hover:bg-primary-100 transition flex items-center space-x-2 border border-primary-100">
+            <i class="fas fa-volume-up"></i>
+            <span>Read Aloud</span>
+          </button>
+          <button onclick="stopReadAloud()" id="pmkisanStopAloudBtn"
+            class="bg-danger-50 text-danger-700 px-6 py-3 rounded-2xl font-bold hover:bg-danger-100 transition flex items-center space-x-2 border border-danger-100">
+            <i class="fas fa-stop"></i>
+            <span class="stop-text">Stop</span>
+          </button>
+          <button id="pmkisanDownloadPdfBtn" onclick="downloadFormPDF()"
+            class="bg-gray-100 text-gray-700 px-6 py-3 rounded-2xl font-bold hover:bg-gray-200 transition flex items-center space-x-2 border border-gray-200">
+            <i class="fas fa-file-pdf"></i>
+            <span>Download PDF</span>
+          </button>
+        </div>
+        <button id="pmConfirmBtn" onclick="finalSubmitForm()"
+          class="bg-primary-600 text-white px-10 py-4 rounded-2xl font-black hover:bg-primary-700 transition shadow-xl shadow-primary-200">
+          CONFIRM & SUBMIT
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- OCR Hidden Upload -->
+  <input type="file" id="ocrInput" accept="image/*" class="hidden">
+
+  <!-- Feedback Toast -->
+  <div id="toast"
+    class="fixed bottom-8 left-1/2 -translate-x-1/2 z-[200] transform translate-y-24 transition-all duration-500">
+    <div
+      class="bg-gray-900 text-white px-8 py-4 rounded-3xl shadow-2xl flex items-center space-x-3 border border-gray-700">
+      <div id="toastIcon" class="p-1 rounded-full bg-primary-500 text-white">
+        <i class="fas fa-check text-xs"></i>
+      </div>
+      <span id="toastMsg" class="font-bold text-sm tracking-tight"></span>
+    </div>
+  </div>
+
+  <script src="/static/lang.js?v=1779964398.2944043"></script>
+  <script src="/static/clear_all.js"></script>
+  <script src="/static/geo_names.js"></script>
+  <script src="/static/geoTranslate.js"></script>
+  <script src="/static/state_drop.js"></script>
+  <script src="/static/validate.js"></script>
+  <script src="/static/pmkisan_validate.js"></script>
+  <script src="/static/nextbtn.js"></script>
+  <script src="/static/voice_recognition.js"></script>
+
+  <script>
+    function togglePassword(id) {
+      const input = document.getElementById(id);
+      if (!input) return;
+      const icon = input.nextElementSibling.querySelector('i');
+      if (input.type === 'password') {
+        input.type = 'text';
+        if (icon) icon.classList.replace('fa-eye', 'fa-eye-slash');
+      } else {
+        input.type = 'password';
+        if (icon) icon.classList.replace('fa-eye-slash', 'fa-eye');
+      }
+    }
+
+    // Handle land record repeater
+    document.getElementById('addLandBtn').addEventListener('click', () => {
+      const list = document.getElementById('landRecordsList');
+      const index = list.children.length;
+      const div = document.createElement('div');
+      div.className = "grid grid-cols-1 md:grid-cols-4 gap-4 p-4 border border-gray-100 rounded-2xl bg-gray-50/50 relative";
+      div.innerHTML = `
+        <div>
+          <label for="land_khasra_${index}" class="block text-xs font-bold text-gray-500 mb-1">Survey/Khasra No.</label>
+          <div class="flex">
+            <input type="text" inputmode="decimal" pattern="[0-9]*\.?[0-9]*" name="land_khasra[]" id="land_khasra_${index}" placeholder="e.g. 123.5" class="w-full px-3 py-2 border border-r-0 rounded-l-lg text-sm focus:outline-none focus:border-primary-500">
+            <button class="mic-btn px-3 bg-white border border-l-0 rounded-r-lg hover:bg-gray-50 transition" type="button" data-target="land_khasra_${index}">🎤</button>
+          </div>
+        </div>
+        <div>
+          <label for="land_khata_${index}" class="block text-xs font-bold text-gray-500 mb-1">Khata No.</label>
+          <div class="flex">
+            <input type="text" inputmode="decimal" pattern="[0-9]*\.?[0-9]*" name="land_khata[]" id="land_khata_${index}" placeholder="e.g. 45.5" class="w-full px-3 py-2 border border-r-0 rounded-l-lg text-sm focus:outline-none focus:border-primary-500">
+            <button class="mic-btn px-3 bg-white border border-l-0 rounded-r-lg hover:bg-gray-50 transition" type="button" data-target="land_khata_${index}">🎤</button>
+          </div>
+        </div>
+        <div>
+          <label for="land_area_part_${index}" class="block text-xs font-bold text-gray-500 mb-1">Area (Hec)</label>
+          <div class="flex">
+            <input type="number" step="0.01" name="land_area_part[]" id="land_area_part_${index}" placeholder="Area" class="w-full px-3 py-2 border border-r-0 rounded-l-lg text-sm focus:outline-none focus:border-primary-500">
+            <button class="mic-btn px-3 bg-white border border-l-0 rounded-r-lg hover:bg-gray-50 transition" type="button" data-target="land_area_part_${index}">🎤</button>
+          </div>
+        </div>
+        <div class="flex items-end">
+          <button type="button" class="text-danger-600 hover:text-danger-700 p-2 remove-land"><i class="fas fa-trash-alt"></i></button>
+        </div>
+      `;
+      list.appendChild(div);
+
+      // Re-initialize mic buttons for the new row
+      if (window.initMicButtons) window.initMicButtons();
+
+      div.querySelector('.remove-land').onclick = () => div.remove();
+    });
+
+    // --- Aadhaar OTP Simulation ---
+    const sendOtpBtn = document.getElementById('sendOtpBtn');
+    const aadhaarInput = document.getElementById('aadhaar_no');
+    const otpInput = document.getElementById('aadhaar_otp');
+
+    sendOtpBtn.addEventListener('click', async () => {
+      const aadhaar = aadhaarInput.value;
+      if (aadhaar.length !== 12) {
+        showToast(getValMsg('aadhaar_12', "Please enter a valid 12-digit Aadhaar"), "error");
+        return;
+      }
+      sendOtpBtn.disabled = true;
+      sendOtpBtn.textContent = getValMsg('submitting', "Sending...");
+      try {
+        const res = await fetch('/api/send-aadhaar-otp', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ aadhaar })
+        });
+        const data = await res.json();
+        let msg = data.message;
+        // If it's the demo OTP message, try to get translated version but keep the random OTP
+        if (msg.includes("OTP sent to registered mobile number")) {
+           const translatedBase = getValMsg('otp_sent', "OTP sent to registered mobile number");
+           if (translatedBase !== "OTP sent to registered mobile number") {
+             // If we have a translation, use it and append the OTP part
+             const otpPart = msg.split('(')[1] || '';
+             msg = translatedBase + (otpPart ? ' (' + otpPart : '');
+           }
+        }
+        showToast(msg, "success");
+      } catch (e) {
+        showToast(getValMsg('server_error', "Failed to send OTP"), "error");
+      } finally {
+        sendOtpBtn.disabled = false;
+        sendOtpBtn.textContent = getValMsg('resend_otp', "Resend OTP");
+      }
+    });
+
+    otpInput.addEventListener('input', async () => {
+      if (otpInput.value.length === 6) {
+        try {
+          const res = await fetch('/api/verify-aadhaar-otp', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ otp: otpInput.value })
+          });
+          const data = await res.json();
+          if (data.status === "success") {
+            showToast(getValMsg('aadhaar_verified', "Aadhaar Verified!"), "success");
+            otpInput.classList.add('border-green-500');
+            otpInput.disabled = true;
+          } else {
+            showToast(getValMsg('invalid_otp', "Invalid OTP"), "error");
+          }
+        } catch (e) {
+          showToast(getValMsg('invalid_otp', "Invalid OTP"), "error");
+        }
+      }
+    });
+
+    // --- IFSC Bank Lookup ---
+    const ifscInput = document.getElementById('ifsc');
+    const bankNameInput = document.getElementById('bank_name');
+
+    ifscInput.addEventListener('blur', async () => {
+      const ifsc = ifscInput.value.trim().toUpperCase();
+      if (ifsc.length === 11) {
+        try {
+          const res = await fetch(`/api/bank-details?ifsc=${ifsc}`);
+          const data = await res.json();
+          bankNameInput.value = data.bank_name;
+        } catch (e) {
+          bankNameInput.value = "Bank details not found";
+        }
+      }
+    });
+
+    // File name display and image preview
+    document.querySelectorAll('input[type="file"]').forEach(input => {
+      input.onchange = e => {
+        const span = document.getElementById('fileName_' + input.id);
+        const icon = document.getElementById('icon_' + input.id);
+        const previewContainer = document.getElementById('preview_' + input.id);
+        const previewImg = document.getElementById('img_' + input.id);
+
+        if (span && input.files[0]) {
+          span.textContent = 'Selected: ' + input.files[0].name;
+
+          const file = input.files[0];
+          if (file && file.type.startsWith('image/')) {
+            const reader = new FileReader();
+            reader.onload = (event) => {
+              if (previewImg) previewImg.src = event.target.result;
+              if (previewContainer) previewContainer.classList.remove('hidden');
+              if (icon) icon.classList.add('hidden');
+            };
+            reader.readAsDataURL(file);
+          } else {
+            if (previewContainer) previewContainer.classList.add('hidden');
+            if (icon) icon.classList.remove('hidden');
+          }
+        }
+      };
+    });
+
+    // Custom overrides for nextbtn.js behavior
+    window.openReviewModal = function () {
+      const form = document.getElementById("pmkisanForm");
+      const fd = new FormData(form);
+      let html = `<div class="grid grid-cols-1 md:grid-cols-2 gap-4">`;
+
+      const entries = Array.from(fd.entries());
+      const processedKeys = new Set();
+
+      for (let i = 0; i < entries.length; i++) {
+        let [key, value] = entries[i];
+
+        // Handle Land Records (Arrays)
+        if (key.includes('[]')) {
+          if (processedKeys.has(key)) continue;
+          processedKeys.add(key);
+
+          const allValues = fd.getAll(key);
+          const label = key.replace(/_/g, ' ').replace('[]', '').toUpperCase();
+
+          html += `
+            <div class="col-span-1 md:col-span-2 bg-primary-50 p-4 rounded-2xl border border-primary-100">
+              <span class="text-xs font-black text-primary-700 uppercase tracking-widest block mb-1">${label} (Multiple)</span>
+              <div class="space-y-1">
+                ${allValues.map((v, idx) => `<div class="text-sm font-bold text-gray-900 border-b border-white/50 pb-1">${idx + 1}. ${v || "—"}</div>`).join('')}
+              </div>
+            </div>
+          `;
+          continue;
+        }
+
+        if (value instanceof File) value = value.name || "No file";
+        let displayValue = value ? value : "—";
+        let label = key.replace(/_/g, ' ').toUpperCase();
+
+        // Try to find a better label from DOM
+        const input = form.querySelector(`[name="${key}"]`);
+        if (input) {
+          const labelEl = form.querySelector(`label[for="${input.id}"]`) || input.closest('.relative')?.querySelector('label');
+          if (labelEl) label = labelEl.innerText.replace(/\*/g, '').trim().toUpperCase();
+        }
+
+        html += `
+          <div class="bg-white p-4 rounded-2xl border border-gray-100 shadow-sm">
+            <span class="text-xs font-black text-primary-600 uppercase tracking-widest block mb-1">${label}</span>
+            <span class="text-gray-900 font-bold break-words">${displayValue}</span>
+          </div>
+        `;
+      }
+
+      html += `</div>`;
+      document.getElementById("reviewContent").innerHTML = html;
+      document.getElementById("reviewModal").classList.remove("hidden");
+    };
+
+    window.finalSubmitForm = async function () {
+      const form = document.getElementById("pmkisanForm");
+      const fd = new FormData(form);
+
+      showToast(getValMsg('submitting', "Submitting your application..."), "info");
+
+      try {
+        const res = await fetch("/submit_pmkisan", {
+          method: "POST",
+          body: fd
+        });
+        const data = await res.json();
+
+        if (data.status === "success") {
+          let msg = data.message;
+          if (msg === "PM-Kisan Enrollment submitted successfully") msg = getValMsg('pmkisan_submitted', msg);
+          showToast(msg, "success");
+          if (typeof clearFormStorage === 'function') clearFormStorage();
+          setTimeout(() => window.location.href = "/index", 2000);
+        } else {
+          showToast(data.message || getValMsg('server_error', "Submission failed"), "error");
+        }
+      } catch (e) {
+        showToast(getValMsg('server_error', "Network error"), "error");
+      }
+    };
+
+    function showToast(msg, type) {
+      const toast = document.getElementById('toast');
+      const toastMsg = document.getElementById('toastMsg');
+      toastMsg.textContent = msg;
+      toast.classList.remove('translate-y-24');
+      setTimeout(() => toast.classList.add('translate-y-24'), 4000);
+    }
+
+    // OCR Logic
+    if (document.getElementById("ocrBtn")) {
+      document.getElementById("ocrBtn").addEventListener("click", () => {
+        document.getElementById("ocrInput").click();
+      });
+    }
+
+    if (document.getElementById("ocrInput")) {
+      document.getElementById("ocrInput").addEventListener("change", async function () {
+        const file = this.files[0];
+        if (!file) return;
+
+        const btn = document.getElementById("ocrBtn");
+        const originalHtml = btn.innerHTML;
+        btn.innerHTML = `<i class="fas fa-spinner fa-spin"></i> ${getValMsg('scanning', 'Scanning...')}`;
+        btn.disabled = true;
+
+        try {
+          const targetLang = document.getElementById("languageSelect") ? document.getElementById("languageSelect").value : 'en';
+          const formData = new FormData();
+          formData.append("image", file);
+          formData.append("target_lang", targetLang);
+
+          const res = await fetch("/api/ocr", {
+            method: "POST",
+            body: formData
+          });
+
+          const data = await res.json();
+          console.log("OCR Data:", data);
+
+          if (data.full_name && document.getElementById("first_name")) document.getElementById("first_name").value = data.full_name;
+          if (data.aadhaar && document.getElementById("aadhaar_no")) document.getElementById("aadhaar_no").value = data.aadhaar;
+          if (data.gender && document.getElementById("gender")) document.getElementById("gender").value = data.gender;
+
+          if (data.dob && document.getElementById("dob")) {
+            const parts = data.dob.split("/");
+            if (parts.length === 3) {
+              document.getElementById("dob").value = `${parts[2]}-${parts[1]}-${parts[0]}`;
+            } else {
+              document.getElementById("dob").value = data.dob;
+            }
+          }
+
+          if (data.pan && document.getElementById("pan")) document.getElementById("pan").value = data.pan;
+
+          if (typeof showToast === 'function') showToast(getValMsg('scan_complete', "OCR Data Scanned Successfully"), "success");
+
+        } catch (e) {
+          console.error(e);
+          if (typeof showToast === 'function') showToast(getValMsg('scan_failed', "OCR Scan Failed"), "error");
+        } finally {
+          btn.innerHTML = originalHtml;
+          btn.disabled = false;
+          if (typeof setupOcrPhotoViewer === 'function') setupOcrPhotoViewer(file, "ocrBtn");
+          this.value = '';
+        }
+      });
+    }
+
+    function closeReviewModal() {
+      document.getElementById("reviewModal").classList.add("hidden");
+    }
+  </script>
+</body>
+
+</html>

@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Searchable State → District → Subdistrict Dropdown + Translation</title>
+
+    <!-- jQuery -->
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+
+    <!-- Select2 -->
+    <link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet" />
+    <script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
+
+    <!-- PapaParse -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
+
+    <style>
+        .select2-container { width: 300px !important; }
+    </style>
+</head>
+<body>
+
+<h3>Upload CSV Files (UPLOAD ONCE ONLY)</h3>
+
+<label>State CSV: </label>
+<input type="file" id="stateCSV"><br><br>
+
+<label>District CSV: </label>
+<input type="file" id="districtCSV"><br><br>
+
+<label>Subdistrict CSV: </label>
+<input type="file" id="subdistrictCSV"><br><br>
+
+<hr>
+
+<h3>Select Display Language</h3>
+<select id="langSelect" style="width:300px;">
+    <option value="en">English</option>
+    <option value="hi">Hindi</option>
+    <option value="mr">Marathi</option>
+</select>
+
+<hr>
+
+<h3>Select Location</h3>
+
+<select id="stateSelect" style="width:300px;" disabled>
+    <option>Select State</option>
+</select>
+<br><br>
+
+<select id="districtSelect" style="width:300px;" disabled>
+    <option>Select District</option>
+</select>
+<br><br>
+
+<select id="subdistrictSelect" style="width:300px;" disabled>
+    <option>Select Sub-district</option>
+</select>
+
+<script>
+let states = [], districts = [], subdistricts = [];
+let statesLoaded = false, districtsLoaded = false, subdistrictsLoaded = false;
+let currentLang = "en";
+
+/* Initialize Select2 */
+$(document).ready(() => {
+    $("#stateSelect, #districtSelect, #subdistrictSelect, #langSelect").select2();
+});
+
+/* ---------------------- CSV Loading ---------------------- */
+function loadCSV(file, callback, type) {
+    Papa.parse(file, {
+        header: true,
+        complete: (res) => {
+            callback(res.data);
+            markLoaded(type);
+        }
+    });
+}
+
+function markLoaded(type) {
+    if (type === "state") statesLoaded = true;
+    if (type === "district") districtsLoaded = true;
+    if (type === "subdistrict") subdistrictsLoaded = true;
+
+    if (statesLoaded && districtsLoaded && subdistrictsLoaded) {
+        $("#stateSelect").prop("disabled", false);
+        fillStates();
+    }
+}
+
+/* Upload listeners */
+document.getElementById("stateCSV").addEventListener("change", function() {
+    loadCSV(this.files[0], data => states = data, "state");
+});
+
+document.getElementById("districtCSV").addEventListener("change", function() {
+    loadCSV(this.files[0], data => districts = data, "district");
+});
+
+document.getElementById("subdistrictCSV").addEventListener("change", function() {
+    loadCSV(this.files[0], data => subdistricts = data, "subdistrict");
+});
+
+/* ---------------------- Translate function ---------------------- */
+async function translateText(text, lang) {
+    if (!text || lang === "en") return text;
+
+    try {
+        const url = `https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=${lang}&dt=t&q=${encodeURIComponent(text)}`;
+        const response = await fetch(url);
+        const json = await response.json();
+        return json[0][0][0];
+    } catch {
+        return text;
+    }
+}
+
+async function translateDropdown(selector, lang) {
+    for (let opt of $(selector).find("option")) {
+        const original = $(opt).data("original") || $(opt).text();
+        $(opt).data("original", original);
+        $(opt).text(await translateText(original, lang));
+    }
+    $(selector).trigger("change.select2");
+}
+
+/* ---------------------- Load States ---------------------- */
+async function fillStates() {
+    const s = $("#stateSelect");
+    s.empty().append(`<option data-original="Select State">Select State</option>`);
+
+    for (let st of states) {
+        if (!st["State Code"] || !st["State Name"]) continue;
+
+        const name = st["State Name"].trim();
+        const code = st["State Code"].trim();
+
+        s.append(`<option data-original="${name}" value="${code}">${await translateText(name, currentLang)}</option>`);
+    }
+
+    s.trigger("change.select2");
+}
+
+/* ---------------------- State → District ---------------------- */
+$("#stateSelect").on("change", async function () {
+    const stateCode = this.value;
+    const d = $("#districtSelect");
+    const sd = $("#subdistrictSelect");
+
+    d.empty().append(`<option data-original="Select District">Select District</option>`);
+    sd.empty().append(`<option data-original="Select Sub-district">Select Sub-district</option>`);
+    sd.prop("disabled", true);
+
+    if (!stateCode) return;
+
+    const filtered = districts.filter(x => x["State Code"]?.trim() === stateCode.trim());
+
+    for (let dis of filtered) {
+        const name = dis["District Name"].trim();
+        d.append(`<option data-original="${name}" value="${dis["District Code"].trim()}">${await translateText(name, currentLang)}</option>`);
+    }
+
+    d.prop("disabled", false).trigger("change.select2");
+});
+
+/* ---------------------- District → Subdistrict ---------------------- */
+$("#districtSelect").on("change", async function () {
+    const districtCode = this.value;
+    const sd = $("#subdistrictSelect");
+
+    sd.empty().append(`<option data-original="Select Sub-district">Select Sub-district</option>`);
+
+    if (!districtCode) return;
+
+    const filtered = subdistricts.filter(x => String(x["District Code"]).trim() === districtCode.trim());
+
+    for (let sub of filtered) {
+        const name = sub["Sub-district Name"].trim();
+        sd.append(`<option data-original="${name}" value="${sub["Sub-district Code"].trim()}">${await translateText(name, currentLang)}</option>`);
+    }
+
+    sd.prop("disabled", false).trigger("change.select2");
+});
+
+/* ---------------------- Language Switch ---------------------- */
+$("#langSelect").on("change", async function () {
+    currentLang = this.value;
+    await translateDropdown("#stateSelect", currentLang);
+    await translateDropdown("#districtSelect", currentLang);
+    await translateDropdown("#subdistrictSelect", currentLang);
+});
+</script>
+
+</body>
+</html>

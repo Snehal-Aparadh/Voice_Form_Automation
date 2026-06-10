@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NLP Voice Input Test</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            max-width: 800px;
+            margin: 50px auto;
+            padding: 20px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+        }
+
+        .container {
+            background: white;
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+        }
+
+        h1 {
+            color: #667eea;
+            text-align: center;
+            margin-bottom: 10px;
+        }
+
+        .subtitle {
+            text-align: center;
+            color: #666;
+            margin-bottom: 30px;
+        }
+
+        .test-group {
+            margin-bottom: 25px;
+            padding: 20px;
+            background: #f8f9fa;
+            border-radius: 10px;
+            border-left: 4px solid #667eea;
+        }
+
+        .test-group h3 {
+            margin-top: 0;
+            color: #333;
+        }
+
+        .input-row {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+
+        input {
+            flex: 1;
+            padding: 12px;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            font-size: 14px;
+        }
+
+        input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .mic-btn {
+            padding: 12px 20px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 18px;
+            transition: transform 0.2s;
+        }
+
+        .mic-btn:hover {
+            transform: scale(1.05);
+        }
+
+        .mic-btn.recording {
+            animation: pulse 1s infinite;
+            background: #ff4757;
+        }
+
+        @keyframes pulse {
+
+            0%,
+            100% {
+                opacity: 1;
+            }
+
+            50% {
+                opacity: 0.7;
+            }
+        }
+
+        .example {
+            background: #e3f2fd;
+            padding: 10px;
+            border-radius: 5px;
+            margin-top: 10px;
+            font-size: 13px;
+        }
+
+        .example strong {
+            color: #1976d2;
+        }
+
+        .result {
+            margin-top: 10px;
+            padding: 10px;
+            background: #c8e6c9;
+            border-radius: 5px;
+            font-family: monospace;
+            display: none;
+        }
+
+        .result.show {
+            display: block;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: 600;
+            color: #555;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <h1>🎤 NLP Voice Input Test</h1>
+        <p class="subtitle">Test the Smart NLP extraction - speak naturally and see only the extracted information!</p>
+
+        <!-- Name Test -->
+        <div class="test-group">
+            <h3>👤 Name Extraction</h3>
+            <label for="test_name">Full Name</label>
+            <div class="input-row">
+                <input type="text" id="test_name" name="full_name" placeholder="Click mic and say: my name is pranav">
+                <button class="mic-btn" data-target="test_name">🎤</button>
+            </div>
+            <div class="example">
+                <strong>Try saying:</strong> "my name is pranav kumar" → Should extract: "Pranav Kumar"
+            </div>
+            <div class="result" id="result_name"></div>
+        </div>
+
+        <!-- Email Test -->
+        <div class="test-group">
+            <h3>📧 Email Extraction</h3>
+            <label for="test_email">Email Address</label>
+            <div class="input-row">
+                <input type="email" id="test_email" name="email" placeholder="Click mic and say: my email is...">
+                <button class="mic-btn" data-target="test_email">🎤</button>
+            </div>
+            <div class="example">
+                <strong>Try saying:</strong> "my email is john at gmail dot com" → Should extract: "john@gmail.com"
+            </div>
+            <div class="result" id="result_email"></div>
+        </div>
+
+        <!-- Phone Test -->
+        <div class="test-group">
+            <h3>📱 Phone Number Extraction</h3>
+            <label for="test_phone">Mobile Number</label>
+            <div class="input-row">
+                <input type="number" id="test_phone" name="mobile" placeholder="Click mic and say: my phone is...">
+                <button class="mic-btn" data-target="test_phone">🎤</button>
+            </div>
+            <div class="example">
+                <strong>Try saying:</strong> "my phone is 9876543210" → Should extract: "9876543210"
+            </div>
+            <div class="result" id="result_phone"></div>
+        </div>
+
+        <!-- Age Test -->
+        <div class="test-group">
+            <h3>🎂 Age Extraction</h3>
+            <label for="test_age">Age</label>
+            <div class="input-row">
+                <input type="number" id="test_age" name="age" placeholder="Click mic and say: my age is...">
+                <button class="mic-btn" data-target="test_age">🎤</button>
+            </div>
+            <div class="example">
+                <strong>Try saying:</strong> "my age is 25 years old" → Should extract: "25"
+            </div>
+            <div class="result" id="result_age"></div>
+        </div>
+
+        <!-- Address Test -->
+        <div class="test-group">
+            <h3>🏠 Address Extraction</h3>
+            <label for="test_address">Address</label>
+            <div class="input-row">
+                <input type="text" id="test_address" name="address" placeholder="Click mic and say: i live at...">
+                <button class="mic-btn" data-target="test_address">🎤</button>
+            </div>
+            <div class="example">
+                <strong>Try saying:</strong> "i live at 123 main street pune" → Should extract: "123 Main Street Pune"
+            </div>
+            <div class="result" id="result_address"></div>
+        </div>
+
+        <!-- Occupation Test -->
+        <div class="test-group">
+            <h3>💼 Occupation Extraction</h3>
+            <label for="test_occupation">Occupation</label>
+            <div class="input-row">
+                <input type="text" id="test_occupation" name="occupation" placeholder="Click mic and say: i am a...">
+                <button class="mic-btn" data-target="test_occupation">🎤</button>
+            </div>
+            <div class="example">
+                <strong>Try saying:</strong> "i am a software engineer" → Should extract: "Software Engineer"
+            </div>
+            <div class="result" id="result_occupation"></div>
+        </div>
+    </div>
+
+    <script>
+        // Simple voice recognition for testing
+        const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+
+        if (!SpeechRecognition) {
+            alert('Speech recognition not supported in this browser. Please use Chrome or Edge.');
+        }
+
+        async function extractNLP(text, element) {
+            try {
+                const response = await fetch('/api/extract-nlp', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        text: text,
+                        field_id: element.id,
+                        field_name: element.name,
+                        field_type: element.type
+                    })
+                });
+                const data = await response.json();
+                return data.extracted || text;
+            } catch (error) {
+                console.error('NLP Extraction Error:', error);
+                return text;
+            }
+        }
+
+        document.querySelectorAll('.mic-btn').forEach(btn => {
+            btn.addEventListener('click', async () => {
+                const targetId = btn.getAttribute('data-target');
+                const input = document.getElementById(targetId);
+                const resultDiv = document.getElementById('result_' + targetId.replace('test_', ''));
+
+                if (!SpeechRecognition) return;
+
+                const recognition = new SpeechRecognition();
+                recognition.lang = 'en-IN';
+                recognition.interimResults = false;
+
+                btn.classList.add('recording');
+
+                recognition.onresult = async (event) => {
+                    const speech = event.results[0][0].transcript.trim();
+
+                    // Show what was said
+                    console.log('Raw speech:', speech);
+
+                    // Extract using Backend NLP
+                    const extracted = await extractNLP(speech, input);
+
+                    // Set the value
+                    input.value = extracted;
+
+                    // Show result
+                    resultDiv.innerHTML = `
+                        <strong>You said:</strong> "${speech}"<br>
+                        <strong>Extracted (Backend):</strong> "${extracted}"
+                    `;
+                    resultDiv.classList.add('show');
+
+                    console.log('Extracted:', extracted);
+                };
+
+                recognition.onerror = (event) => {
+                    console.error('Speech recognition error:', event.error);
+                    resultDiv.innerHTML = `<strong>Error:</strong> ${event.error}`;
+                    resultDiv.classList.add('show');
+                };
+
+                recognition.onend = () => {
+                    btn.classList.remove('recording');
+                };
+
+                recognition.start();
+            });
+        });
+    </script>
+</body>
+
+</html>

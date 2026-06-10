@@ -1,0 +1,1446 @@
+<!doctype html>
+<html>
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>EBC Registration | AI Form Filler</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap"
+    rel="stylesheet">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            primary: {
+              50: '#eff6ff',
+              100: '#dbeafe',
+              200: '#bfdbfe',
+              300: '#93c5fd',
+              400: '#60a5fa',
+              500: '#3b82f6',
+              600: '#2563eb',
+              700: '#1d4ed8',
+              800: '#1e40af',
+              900: '#1e3a8a',
+            },
+            danger: {
+              50: '#fef2f2',
+              600: '#dc2626',
+            }
+          },
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+          },
+          boxShadow: {
+            'inner-light': 'inset 0 2px 4px 0 rgba(0, 0, 0, 0.05)',
+            'premium': '0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05)',
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    .step-circle {
+      transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    .step-circle.active {
+      transform: scale(1.1);
+      box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.2);
+    }
+
+    .form-step-content {
+      animation: fadeIn 0.5s ease-out;
+    }
+
+    @keyframes fadeIn {
+      from {
+        opacity: 0;
+        transform: translateY(10px);
+      }
+
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .mic-btn.recording {
+      animation: pulse-red 1.5s infinite;
+      background-color: #fee2e2 !important;
+      border-color: #ef4444 !important;
+      color: #dc2626 !important;
+    }
+
+    @keyframes pulse-red {
+      0% {
+        transform: scale(1);
+        box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.4);
+      }
+
+      70% {
+        transform: scale(1.05);
+        box-shadow: 0 0 0 10px rgba(239, 68, 68, 0);
+      }
+
+      100% {
+        transform: scale(1);
+        box-shadow: 0 0 0 0 rgba(239, 68, 68, 0);
+      }
+    }
+
+    .glass-card {
+      background: rgba(255, 255, 255, 0.95);
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(229, 231, 235, 0.5);
+    }
+
+    select {
+      -webkit-appearance: none;
+      -moz-appearance: none;
+      appearance: none;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke='%236B7280'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='M19 9l-7 7-7-7'%3E%3C/path%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 1rem center;
+      background-size: 1.25em;
+    }
+
+    input[type=number]::-webkit-inner-spin-button,
+    input[type=number]::-webkit-outer-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+
+    input[type=number] {
+      appearance: none;
+      -moz-appearance: textfield;
+    }
+
+    .progress-fill {
+      transition: width 0.5s ease-in-out;
+    }
+  </style>
+</head>
+
+<body class="bg-gradient-to-br from-blue-50 via-white to-indigo-50 font-sans min-h-screen p-4 md:p-6 text-gray-900">
+
+  <!-- Loading Overlays -->
+  <div id="ocr-loader"
+    class="fixed inset-0 z-[300] bg-gray-900/60 backdrop-blur-sm hidden flex-center items-center justify-center">
+    <div class="bg-white p-8 rounded-[2.5rem] shadow-premium text-center animate-fadeIn">
+      <div class="w-20 h-20 border-4 border-primary-100 border-t-primary-600 rounded-full animate-spin mx-auto mb-6"></div>
+      <h3 class="text-xl font-black text-gray-900 mb-2">AI Scanning...</h3>
+      <p class="text-gray-500 font-medium">Extracting data from document</p>
+    </div>
+  </div>
+
+  <div id="voice-loader"
+    class="fixed inset-0 z-[300] bg-primary-900/20 backdrop-blur-sm hidden flex-center items-center justify-center">
+    <div class="bg-white p-8 rounded-[2.5rem] shadow-premium text-center animate-fadeIn border-2 border-primary-500">
+      <div class="relative w-24 h-24 mx-auto mb-6">
+        <div class="absolute inset-0 bg-primary-100 rounded-full animate-ping opacity-75"></div>
+        <div class="relative w-24 h-24 bg-primary-600 rounded-full flex items-center justify-center shadow-lg">
+          <i class="fas fa-microphone text-white text-3xl"></i>
+        </div>
+      </div>
+      <h3 id="recordingText" class="text-2xl font-black text-gray-900 mb-2">Listening...</h3>
+      <p id="processingText" class="text-gray-500 font-medium">Speak now to fill the form</p>
+    </div>
+  </div>
+
+  <!-- Navbar -->
+  <nav class="max-w-6xl mx-auto mb-8 flex flex-wrap items-center justify-between gap-4">
+    <div class="flex items-center space-x-3">
+      <div class="bg-primary-600 p-2.5 rounded-xl shadow-lg">
+        <i class="fas fa-graduation-cap text-white text-2xl"></i>
+      </div>
+      <div>
+        <h1 id="ebcNavTitle" class="text-2xl font-black text-gray-900 leading-tight tracking-tight uppercase">EBC</h1>
+        <p id="ebcNavSubtitle" class="text-xs text-primary-600 font-bold tracking-widest uppercase opacity-80">
+          Scholarship Portal</p>
+      </div>
+    </div>
+
+    <div class="flex items-center space-x-4">
+      <!-- Language Selector -->
+      <div class="flex items-center bg-white rounded-xl shadow-sm border border-gray-200 p-1">
+        <label for="languageSelect" class="sr-only">Language</label>
+        <div class="pl-2 pr-1 text-gray-400">
+          <i class="fas fa-language text-lg"></i>
+        </div>
+        <select id="languageSelect" 
+          class="bg-transparent border-none text-sm font-bold text-gray-700 py-1.5 pl-1 pr-8 focus:ring-0 cursor-pointer">
+          <option value="en">English</option>
+          <option value="hi">Hindi (हिन्दी)</option>
+          <option value="mr">Marathi (मराठी)</option>
+        </select>
+      </div>
+
+      <!-- Other Applicants -->
+      <button type="button" onclick="clearAllFields()"
+        class="bg-white hover:bg-gray-50 text-gray-700 px-5 py-2.5 rounded-xl border border-gray-200 shadow-sm flex items-center space-x-2 transition-all font-bold group">
+        <i class="fas fa-users text-primary-600 group-hover:scale-110 transition-transform"></i>
+        <span id="ebcOtherAppsText" class="text-sm">Other Applicants</span>
+      </button>
+
+      <button type="button" id="refreshVoiceBtn" onclick="refreshVoiceEngine()"
+        class="w-10 h-10 bg-white rounded-full flex items-center justify-center text-gray-400 hover:text-primary-600 hover:shadow-md transition shadow-sm border border-gray-100"
+        title="Refresh Voice Engine">
+        <i class="fas fa-arrows-rotate"></i>
+      </button>
+
+      <!-- OCR Scan -->
+      <button id="ocrBtn"
+        class="bg-white hover:bg-gray-50 text-gray-700 px-5 py-2.5 rounded-xl border border-gray-200 shadow-sm flex items-center space-x-2 transition-all font-bold group">
+        <i class="fas fa-qrcode text-primary-600 group-hover:scale-110 transition-transform"></i>
+        <span id="ebcOcrBtn" class="text-sm">OCR Scan</span>
+        <input type="file" id="ocrInput" accept="image/*" class="hidden">
+      </button>
+
+      <a href="/index"
+        class="w-10 h-10 bg-white rounded-full flex items-center justify-center text-gray-400 hover:text-danger-600 hover:shadow-md transition shadow-sm border border-gray-100">
+        <i class="fas fa-times text-lg"></i>
+      </a>
+    </div>
+  </nav>
+
+
+  <main class="max-w-6xl mx-auto">
+    <!-- Header -->
+    <div
+      class="flex flex-col md:flex-row md:items-end justify-between mb-8 pb-6 border-b border-gray-200/60 gap-4 animate-fadeInSlide">
+      <div>
+        <h2 id="ebcMainTitle" class="text-4xl font-black text-gray-900 leading-tight mb-2">EBC Registration</h2>
+        <p id="ebcMainSubtitle" class="text-gray-500 font-medium flex items-center">
+          <i class="fas fa-info-circle text-primary-500 mr-2"></i>
+          Fill the form using voice or keyboard. Fields with * are mandatory.
+        </p>
+      </div>
+    </div>
+
+    <div class="mb-4 flex items-center justify-between animate-fadeInSlide">
+      <div>
+        <h3 id="ebcProgressTitle" class="text-lg font-bold text-gray-900 border-l-4 border-primary-600 pl-3">Application
+          Progress</h3>
+        <p id="ebcProgressLabel" class="text-[10px] font-black text-gray-400 uppercase tracking-widest pl-3 mt-1">
+          Overall Progress</p>
+      </div>
+      <div class="text-right">
+        <span class="text-2xl font-black text-primary-600" id="completeness-percentage">0%</span>
+      </div>
+    </div>
+
+    <!-- Stepper -->
+    <div class="mb-10 relative animate-fadeInSlide overflow-x-auto pb-4 no-scrollbar">
+      <div
+        class="absolute top-5 left-5 right-5 h-1 bg-gray-200 -translate-y-1/2 transition-all duration-500 min-w-[760px]"
+        id="progressBar">
+        <div class="h-full bg-primary-600 w-0 transition-all duration-500 progress-fill" id="progress-fill"></div>
+      </div>
+
+      <div class="relative flex justify-between min-w-[800px] px-4">
+        <div class="step step-1 active flex flex-col items-center group" data-step="1">
+          <div
+            class="step-circle active w-10 h-10 rounded-full border-2 bg-white flex items-center justify-center z-10 font-bold mb-2 transition-all">
+            1</div>
+          <span id="ebcStep1Label"
+            class="step-text mt-3 text-xs font-black text-gray-900 uppercase tracking-tighter text-center whitespace-pre-line">Personal
+            Detail</span>
+        </div>
+        <div class="step step-2 flex flex-col items-center group" data-step="2">
+          <div
+            class="step-circle inactive w-10 h-10 rounded-full border-2 bg-white flex items-center justify-center z-10 font-bold mb-2 transition-all">
+            2</div>
+          <span id="ebcStep2Label"
+            class="step-text mt-3 text-xs font-black text-gray-400 uppercase tracking-tighter text-center whitespace-pre-line">Address
+            Info</span>
+        </div>
+        <div class="step step-3 flex flex-col items-center group" data-step="3">
+          <div
+            class="step-circle inactive w-10 h-10 rounded-full border-2 bg-white flex items-center justify-center z-10 font-bold mb-2 transition-all">
+            3</div>
+          <span id="ebcStep3Label"
+            class="step-text mt-3 text-xs font-black text-gray-400 uppercase tracking-tighter text-center whitespace-pre-line">Other
+            Info</span>
+        </div>
+        <div class="step step-4 flex flex-col items-center group" data-step="4">
+          <div
+            class="step-circle inactive w-10 h-10 rounded-full border-2 bg-white flex items-center justify-center z-10 font-bold mb-2 transition-all">
+            4</div>
+          <span id="ebcStep4Label"
+            class="step-text mt-3 text-xs font-black text-gray-400 uppercase tracking-tighter text-center whitespace-pre-line">Current
+            Course</span>
+        </div>
+        <div class="step step-5 flex flex-col items-center group" data-step="5">
+          <div
+            class="step-circle inactive w-10 h-10 rounded-full border-2 bg-white flex items-center justify-center z-10 font-bold mb-2 transition-all">
+            5</div>
+          <span id="ebcStep5Label"
+            class="step-text mt-3 text-xs font-black text-gray-400 uppercase tracking-tighter text-center whitespace-pre-line">Qualification</span>
+        </div>
+        <div class="step step-6 flex flex-col items-center group" data-step="6">
+          <div
+            class="step-circle inactive w-10 h-10 rounded-full border-2 bg-white flex items-center justify-center z-10 font-bold mb-2 transition-all">
+            6</div>
+          <span id="ebcStep6Label"
+            class="step-text mt-3 text-xs font-black text-gray-400 uppercase tracking-tighter text-center whitespace-pre-line">Hostel
+            & Bank</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Form Container -->
+    <div class="glass-card rounded-[2.5rem] shadow-2xl shadow-primary-100/20 overflow-hidden mb-12">
+      <form id="ebcForm">
+
+        <!-- Step 1: Personal Details -->
+        <div class="form-step-content current p-8 md:p-10" data-step="1">
+          <div class="flex items-center mb-10 pb-6 border-b border-gray-100">
+            <div class="p-4 rounded-2xl bg-primary-100 text-primary-600 mr-5 shadow-inner">
+              <i class="fas fa-user-circle text-2xl"></i>
+            </div>
+            <div>
+              <h3 id="personalTitle" class="text-2xl font-black text-gray-900">Personal Details</h3>
+              <p id="personalSub" class="text-sm text-gray-500 font-medium">Basic information from your official
+                documents</p>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+            <div class="relative">
+              <label id="ebcLabelFullName"
+                class="block text-xs font-black text-gray-500 uppercase tracking-widest mb-3">Full Name <span
+                  class="text-danger-600">*</span></label>
+              <div class="flex group">
+                <input type="text" name="full_name" id="full_name" value="{{ user_data.full_name | default('') }}"
+                  class="alpha-only w-full px-5 py-4 border border-gray-200 rounded-l-2xl focus:outline-none focus:border-primary-500 focus:ring-4 focus:ring-primary-50 shadow-sm transition-all font-medium">
+                <button
+                  class="mic-btn flex items-center justify-center px-4 bg-gray-50 border border-l-0 border-gray-200 rounded-r-2xl hover:bg-white transition-colors"
+                  type="button" data-target="full_name">
+                  <span class="text-xl">🎤</span>
+                </button>
+              </div>
+              <span class="error-message text-[10px] text-danger-600 mt-2 block font-bold" id="error_full_name"></span>
+            </div>
+
+            <div class="relative">
+              <label id="ebcLabelFatherName"
+                class="block text-xs font-black text-gray-500 uppercase tracking-widest mb-3">Father's Name</label>
+              <div class="flex group">
+                <input type="text" name="father_name" id="father_name"
+                  class="alpha-only w-full px-5 py-4 border border-gray-200 rounded-l-2xl focus:outline-none focus:border-primary-500 focus:ring-4 focus:ring-primary-50 shadow-sm transition-all font-medium">
+                <button
+                  class="mic-btn flex items-center justify-center px-4 bg-gray-50 border border-l-0 border-gray-200 rounded-r-2xl hover:bg-white transition-colors"
+                  type="button" data-target="father_name">
+                  <span class="text-xl">🎤</span>
+                </button>
+              </div>
+              <span class="error-message text-[10px] text-danger-600 mt-2 block font-bold"
+                id="error_father_name"></span>
+            </div>
+
+            <div class="relative">
+              <label id="ebcLabelMotherName"
+                class="block text-xs font-black text-gray-500 uppercase tracking-widest mb-3">Mother's Name</label>
+              <div class="flex group">
+                <input type="text" name="mother_name" id="mother_name"
+                  class="alpha-only w-full px-5 py-4 border border-gray-200 rounded-l-2xl focus:outline-none focus:border-primary-500 focus:ring-4 focus:ring-primary-50 shadow-sm transition-all font-medium">
+                <button
+                  class="mic-btn flex items-center justify-center px-4 bg-gray-50 border border-l-0 border-gray-200 rounded-r-2xl hover:bg-white transition-colors"
+                  type="button" data-target="mother_name">
+                  <span class="text-xl">🎤</span>
+                </button>
+              </div>
+              <span class="error-message text-[10px] text-danger-600 mt-2 block font-bold"
+                id="error_mother_name"></span>
+            </div>
+
+            <div class="relative">
+              <label id="ebcLabelGender"
+                class="block text-xs font-black text-gray-500 uppercase tracking-widest mb-3">Gender <span
+                  class="text-danger-600">*</span></label>
+              <div class="flex group">
+                <select name="gender" id="gender"
+                  class="w-full px-5 py-4 border border-gray-200 rounded-l-2xl focus:outline-none focus:border-primary-500 focus:ring-4 focus:ring-primary-50 shadow-sm transition-all font-medium cursor-pointer">
+                  <option value="">Select Gender</option>
+                  <option>Male</option>
+                  <option>Female</option>
+                  <option>Other</option>
+                </select>
+                <button
+                  class="mic-btn flex items-center justify-center px-4 bg-gray-50 border border-l-0 border-gray-200 rounded-r-2xl hover:bg-white transition-colors"
+                  type="button" data-target="gender">
+                  <span class="text-xl">🎤</span>
+                </button>
+              </div>
+              <span class="error-message text-[10px] text-danger-600 mt-2 block font-bold" id="error_gender"></span>
+            </div>
+
+            <div class="relative">
+              <label id="ebcLabelDOB" class="block text-xs font-black text-gray-500 uppercase tracking-widest mb-3">Date
+                of Birth <span class="text-danger-600">*</span></label>
+              <div class="flex group">
+                <input type="date" name="dob" id="dob"
+                  class="w-full px-5 py-4 border border-gray-200 rounded-l-2xl focus:outline-none focus:border-primary-500 focus:ring-4 focus:ring-primary-50 shadow-sm transition-all font-medium">
+                <button
+                  class="mic-btn flex items-center justify-center px-4 bg-gray-50 border border-l-0 border-gray-200 rounded-r-2xl hover:bg-white transition-colors"
+                  type="button" data-target="dob">
+                  <span class="text-xl">🎤</span>
+                </button>
+              </div>
+              <span class="error-message text-[10px] text-danger-600 mt-2 block font-bold" id="error_dob"></span>
+            </div>
+
+            <div class="relative">
+              <label id="ebcLabelMobile"
+                class="block text-xs font-black text-gray-500 uppercase tracking-widest mb-3">Mobile Number <span
+                  class="text-danger-600">*</span></label>
+              <div class="flex group">
+                <input type="text" name="mobile" id="mobile" maxlength="10" placeholder="Starts with 6-9" oninput="this.value = this.value.replace(/\D/g, '')"
+                  placeholder="10 digits"
+                  class="w-full px-5 py-4 border border-gray-200 rounded-l-2xl focus:outline-none focus:border-primary-500 focus:ring-4 focus:ring-primary-50 shadow-sm transition-all font-medium">
+                <button
+                  class="mic-btn flex items-center justify-center px-4 bg-gray-50 border border-l-0 border-gray-200 rounded-r-2xl hover:bg-white transition-colors"
+                  type="button" data-target="mobile">
+                  <span class="text-xl">🎤</span>
+                </button>
+              </div>
+              <span class="error-message text-[10px] text-danger-600 mt-2 block font-bold" id="error_mobile"></span>
+            </div>
+
+            <div class="relative">
+              <label id="ebcLabelEmail"
+                class="block text-xs font-black text-gray-500 uppercase tracking-widest mb-3">Email ID <span
+                  class="text-danger-600">*</span></label>
+              <div class="flex group">
+                <input type="email" name="email" id="email" placeholder="example@domain.com"
+                  class="w-full px-5 py-4 border border-gray-200 rounded-l-2xl focus:outline-none focus:border-primary-500 focus:ring-4 focus:ring-primary-50 shadow-sm transition-all font-medium">
+                <button
+                  class="mic-btn flex items-center justify-center px-4 bg-gray-50 border border-l-0 border-gray-200 rounded-r-2xl hover:bg-white transition-colors"
+                  type="button" data-target="email">
+                  <span class="text-xl">🎤</span>
+                </button>
+              </div>
+              <span class="error-message text-[10px] text-danger-600 mt-2 block font-bold" id="error_email"></span>
+            </div>
+
+            <div class="relative">
+              <label id="ebcLabelAadhaar"
+                class="block text-xs font-black text-gray-500 uppercase tracking-widest mb-3">Aadhaar Number <span
+                  class="text-danger-600">*</span></label>
+              <div class="flex group">
+                <input type="text" name="aadhaar" id="aadhaar" value="{{ user_data.aadhaar | default('') }}"
+                  maxlength="12" placeholder="123412341234"
+                  class="w-full px-5 py-4 border border-gray-200 rounded-l-2xl focus:outline-none focus:border-primary-500 focus:ring-4 focus:ring-primary-50 shadow-sm transition-all font-medium">
+                <button
+                  class="mic-btn flex items-center justify-center px-4 bg-gray-50 border border-l-0 border-gray-200 rounded-r-2xl hover:bg-white transition-colors"
+                  type="button" data-target="aadhaar">
+                  <span class="text-xl">🎤</span>
+                </button>
+              </div>
+              <span class="error-message text-[10px] text-danger-600 mt-2 block font-bold" id="error_aadhaar"></span>
+            </div>
+
+            <div class="relative">
+              <label id="ebcLabelPAN" class="block text-xs font-black text-gray-500 uppercase tracking-widest mb-3">PAN
+                Number</label>
+              <div class="flex group">
+                <input type="text" name="pan" id="pan" placeholder="ABCDE1234F"
+                  class="w-full px-5 py-4 border border-gray-200 rounded-l-2xl focus:outline-none focus:border-primary-500 focus:ring-4 focus:ring-primary-50 shadow-sm transition-all font-medium">
+                <button
+                  class="mic-btn flex items-center justify-center px-4 bg-gray-50 border border-l-0 border-gray-200 rounded-r-2xl hover:bg-white transition-colors"
+                  type="button" data-target="pan">
+                  <span class="text-xl">🎤</span>
+                </button>
+              </div>
+              <span class="error-message text-[10px] text-danger-600 mt-2 block font-bold" id="error_pan"></span>
+            </div>
+
+            <div class="relative">
+              <label id="ebcLabelCategory"
+                class="block text-xs font-black text-gray-500 uppercase tracking-widest mb-3">Category <span
+                  class="text-danger-600">*</span></label>
+              <div class="flex group">
+                <select name="category" id="category"
+                  class="w-full px-5 py-4 border border-gray-200 rounded-l-2xl focus:outline-none focus:border-primary-500 focus:ring-4 focus:ring-primary-50 shadow-sm transition-all font-medium cursor-pointer">
+                  <option value="">Select Category</option>
+                  <option>EBC</option>
+                  <option>SC</option>
+                  <option>ST</option>
+                  <option>OBC</option>
+                  <option>General</option>
+                </select>
+                <button
+                  class="mic-btn flex items-center justify-center px-4 bg-gray-50 border border-l-0 border-gray-200 rounded-r-2xl hover:bg-white transition-colors"
+                  type="button" data-target="category">
+                  <span class="text-xl">🎤</span>
+                </button>
+              </div>
+              <span class="error-message text-[10px] text-danger-600 mt-2 block font-bold" id="error_category"></span>
+            </div>
+
+            <div class="relative">
+              <label id="ebcLabelAnnualIncome"
+                class="block text-xs font-black text-gray-500 uppercase tracking-widest mb-3">Annual Family Income
+                (INR) <span class="text-danger-600">*</span></label>
+              <div class="flex group">
+                <input type="number" name="annual_income" id="annual_income" placeholder="e.g., 250000"
+                  class="w-full px-5 py-4 border border-gray-200 rounded-l-2xl focus:outline-none focus:border-primary-500 focus:ring-4 focus:ring-primary-50 shadow-sm transition-all font-medium">
+                <button
+                  class="mic-btn flex items-center justify-center px-4 bg-gray-50 border border-l-0 border-gray-200 rounded-r-2xl hover:bg-white transition-colors"
+                  type="button" data-target="annual_income">
+                  <span class="text-xl">🎤</span>
+                </button>
+              </div>
+              <span class="error-message text-[10px] text-danger-600 mt-2 block font-bold"
+                id="error_annual_income"></span>
+            </div>
+
+            <div class="relative md:col-span-2">
+              <label id="ebcLabelIncomeCertificate"
+                class="block text-xs font-black text-gray-500 uppercase tracking-widest mb-3">Income Certificate
+                <span class="text-danger-600">*</span></label>
+              <div class="flex group">
+                <input type="file" name="income_certificate" id="income_certificate" accept=".pdf,.jpg,.jpeg,.png"
+                  class="w-full px-5 py-3 border border-gray-200 rounded-2xl focus:outline-none focus:border-primary-500 focus:ring-4 focus:ring-primary-50 shadow-sm transition-all font-medium file:mr-4 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-black file:bg-primary-50 file:text-primary-600 hover:file:bg-primary-100">
+              </div>
+              <span class="error-message text-[10px] text-danger-600 mt-2 block font-bold"
+                id="error_income_certificate"></span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Step 2: Address Information -->
+        <div class="form-step-content hidden p-8 md:p-10" data-step="2">
+          <div class="flex items-center mb-10 pb-6 border-b border-gray-100">
+            <div class="p-4 rounded-2xl bg-indigo-100 text-indigo-600 mr-5 shadow-inner">
+              <i class="fas fa-map-marked-alt text-2xl"></i>
+            </div>
+            <div>
+              <h3 id="addressTitle" class="text-2xl font-black text-gray-900">Address Information</h3>
+              <p id="addressSub" class="text-sm text-gray-500 font-medium">Permanent address details for correspondence
+              </p>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+            <div class="relative md:col-span-2">
+              <label id="ebcLabelAddress1"
+                class="block text-xs font-black text-gray-500 uppercase tracking-widest mb-3">Permanent Address
+                Line 1 <span class="text-danger-600">*</span></label>
+              <div class="flex group">
+                <input type="text" name="perm_addr1" id="perm_addr1" value="{{ user_data.perm_addr1 | default('') }}"
+                  class="w-full px-5 py-4 border border-gray-200 rounded-l-2xl focus:outline-none focus:border-primary-500 focus:ring-4 focus:ring-primary-50 shadow-sm transition-all font-medium">
+                <button
+                  class="mic-btn flex items-center justify-center px-4 bg-gray-50 border border-l-0 border-gray-200 rounded-r-2xl hover:bg-white transition-colors"
+                  type="button" data-target="perm_addr1">
+                  <span class="text-xl">🎤</span>
+                </button>
+              </div>
+              <span class="error-message text-[10px] text-danger-600 mt-2 block font-bold" id="error_perm_addr1"></span>
+            </div>
+
+            <div class="relative md:col-span-2">
+              <label id="ebcLabelAddress2"
+                class="block text-xs font-black text-gray-500 uppercase tracking-widest mb-3">Permanent Address
+                Line 2</label>
+              <div class="flex group">
+                <input type="text" name="perm_addr2" id="perm_addr2"
+                  class="w-full px-5 py-4 border border-gray-200 rounded-l-2xl focus:outline-none focus:border-primary-500 focus:ring-4 focus:ring-primary-50 shadow-sm transition-all font-medium">
+                <button
+                  class="mic-btn flex items-center justify-center px-4 bg-gray-50 border border-l-0 border-gray-200 rounded-r-2xl hover:bg-white transition-colors"
+                  type="button" data-target="perm_addr2">
+                  <span class="text-xl">🎤</span>
+                </button>
+              </div>
+              <span class="error-message text-[10px] text-danger-600 mt-2 block font-bold" id="error_perm_addr2"></span>
+            </div>
+
+            <div class="relative">
+              <label id="ebcLabelState"
+                class="block text-xs font-black text-gray-500 uppercase tracking-widest mb-3">State <span
+                  class="text-danger-600">*</span></label>
+              <div class="flex group relative">
+                <select id="stateSelect" name="state" class="hidden">
+                  <option value="">Select State</option>
+                </select>
+                <div id="stateDropdown" class="w-full relative">
+                  <button type="button" id="stateBtn"
+                    class="w-full px-5 py-4 border border-gray-200 rounded-l-2xl bg-white text-left shadow-sm font-medium focus:outline-none focus:border-primary-500 focus:ring-4 focus:ring-primary-50 transition-all">Select
+                    State</button>
+                  <div id="stateMenu"
+                    class="hidden absolute z-[60] mt-1 w-full bg-white border border-gray-200 rounded-2xl shadow-premium overflow-hidden">
+                    <input type="text" id="stateSearch" placeholder="Search state..."
+                      class="w-full px-3 py-2 border-b outline-none text-sm font-medium">
+                    <ul id="stateOptions" class="max-h-40 overflow-y-auto text-sm font-medium"></ul>
+                  </div>
+                </div>
+                <button
+                  class="mic-btn flex items-center justify-center px-4 bg-gray-50 border border-l-0 border-gray-200 rounded-r-2xl hover:bg-white transition-colors"
+                  type="button" data-target="stateSelect">
+                  <span class="text-xl">🎤</span>
+                </button>
+              </div>
+              <span class="error-message text-[10px] text-danger-600 mt-2 block font-bold" id="error_state"></span>
+            </div>
+
+            <div class="relative">
+              <label id="ebcLabelDistrict"
+                class="block text-xs font-black text-gray-500 uppercase tracking-widest mb-3">District <span
+                  class="text-danger-600">*</span></label>
+              <div class="flex group relative">
+                <select id="districtSelect" name="district" disabled class="hidden">
+                  <option value="">Select District</option>
+                </select>
+                <div id="districtDropdown" class="w-full relative">
+                  <button type="button" id="districtBtn"
+                    class="w-full px-5 py-4 border border-gray-200 rounded-l-2xl bg-gray-50 text-left shadow-sm font-medium disabled:opacity-50 transition-all"
+                    disabled>Select District</button>
+                  <div id="districtMenu"
+                    class="hidden absolute z-[60] mt-1 w-full bg-white border border-gray-200 rounded-2xl shadow-premium overflow-hidden">
+                    <input type="text" id="districtSearch" placeholder="Search district..."
+                      class="w-full px-3 py-2 border-b outline-none text-sm font-medium">
+                    <ul id="districtOptions" class="max-h-40 overflow-y-auto text-sm font-medium"></ul>
+                  </div>
+                </div>
+                <button
+                  class="mic-btn flex items-center justify-center px-4 bg-gray-50 border border-l-0 border-gray-200 rounded-r-2xl hover:bg-white transition-colors"
+                  type="button" data-target="districtSelect">
+                  <span class="text-xl">🎤</span>
+                </button>
+              </div>
+              <span class="error-message text-[10px] text-danger-600 mt-2 block font-bold" id="error_district"></span>
+            </div>
+
+            <div class="relative">
+              <label id="ebcLabelSubdistrict"
+                class="block text-xs font-black text-gray-500 uppercase tracking-widest mb-3">Taluka / Sub-District
+                <span class="text-danger-600">*</span></label>
+              <div class="flex group relative">
+                <select id="subdistrictSelect" name="subdistrict" disabled class="hidden">
+                  <option value="">Select Sub-District</option>
+                </select>
+                <div id="subdistrictDropdown" class="w-full relative">
+                  <button type="button" id="subdistrictBtn"
+                    class="w-full px-5 py-4 border border-gray-200 rounded-l-2xl bg-gray-50 text-left shadow-sm font-medium disabled:opacity-50 transition-all"
+                    disabled>Select Sub-District</button>
+                  <div id="subdistrictMenu"
+                    class="hidden absolute z-[60] mt-1 w-full bg-white border border-gray-200 rounded-2xl shadow-premium overflow-hidden">
+                    <input type="text" id="subdistrictSearch" placeholder="Search taluka..."
+                      class="w-full px-3 py-2 border-b outline-none text-sm font-medium">
+                    <ul id="subdistrictOptions" class="max-h-40 overflow-y-auto text-sm font-medium"></ul>
+                  </div>
+                </div>
+                <button
+                  class="mic-btn flex items-center justify-center px-4 bg-gray-50 border border-l-0 border-gray-200 rounded-r-2xl hover:bg-white transition-colors"
+                  type="button" data-target="subdistrictSelect">
+                  <span class="text-xl">🎤</span>
+                </button>
+              </div>
+              <span class="error-message text-[10px] text-danger-600 mt-2 block font-bold"
+                id="error_subdistrict"></span>
+            </div>
+
+            <!-- Village / City -->
+            <div class="relative">
+              <label id="ebcLabelCity"
+                class="block text-xs font-black text-gray-500 uppercase tracking-widest mb-3">Village / City <span
+                  class="text-danger-600">*</span></label>
+              <div class="flex group">
+                <input type="text" name="perm_city" id="perm_city" placeholder="Enter village or city"
+                  class="w-full px-5 py-4 border border-gray-200 rounded-l-2xl focus:outline-none focus:border-primary-500 focus:ring-4 focus:ring-primary-50 shadow-sm transition-all font-medium">
+                <button
+                  class="mic-btn flex items-center justify-center px-4 bg-gray-50 border border-l-0 border-gray-200 rounded-r-2xl hover:bg-white transition-colors"
+                  type="button" data-target="perm_city">
+                  <span class="text-xl">🎤</span>
+                </button>
+              </div>
+              <span class="error-message text-[10px] text-danger-600 mt-2 block font-bold" id="error_perm_city"></span>
+            </div>
+          </div>
+
+          <div class="relative">
+            <label id="ebcLabelPincode"
+              class="block text-xs font-black text-gray-500 uppercase tracking-widest mb-3">Pincode <span
+                class="text-danger-600">*</span></label>
+            <div class="flex group">
+              <input type="number" name="perm_pincode" id="perm_pincode" maxlength="6"
+                class="w-full px-5 py-4 border border-gray-200 rounded-l-2xl focus:outline-none focus:border-primary-500 focus:ring-4 focus:ring-primary-50 shadow-sm transition-all font-medium">
+              <button
+                class="mic-btn flex items-center justify-center px-4 bg-gray-50 border border-l-0 border-gray-200 rounded-r-2xl hover:bg-white transition-colors"
+                type="button" data-target="perm_pincode">
+                <span class="text-xl">🎤</span>
+              </button>
+            </div>
+            <span class="error-message text-[10px] text-danger-600 mt-2 block font-bold" id="error_perm_pincode"></span>
+          </div>
+        </div>
+    </div>
+
+    <!-- Step 3: Other Information -->
+    <div class="form-step-content hidden p-8 md:p-10" data-step="3">
+      <div class="flex items-center mb-10 pb-6 border-b border-gray-100">
+        <div class="p-4 rounded-2xl bg-teal-100 text-teal-600 mr-5 shadow-inner">
+          <i class="fas fa-info-circle text-2xl"></i>
+        </div>
+        <div>
+          <h3 id="otherTitle" class="text-2xl font-black text-gray-900">Other Information</h3>
+          <p id="otherSub" class="text-sm text-gray-500 font-medium">Additional status and background details</p>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+        <div class="relative">
+          <label id="ebcLabelOrphan" class="block text-xs font-black text-gray-500 uppercase tracking-widest mb-3">Are
+            you an Orphan? <span class="text-danger-600">*</span></label>
+          <div class="flex group">
+            <select name="is_orphan" id="is_orphan"
+              class="w-full px-5 py-4 border border-gray-200 rounded-l-2xl focus:outline-none focus:border-primary-500 focus:ring-4 focus:ring-primary-50 shadow-sm transition-all font-medium cursor-pointer">
+              <option value="">Select</option>
+              <option>No</option>
+              <option>Yes</option>
+            </select>
+            <button
+              class="mic-btn flex items-center justify-center px-4 bg-gray-50 border border-l-0 border-gray-200 rounded-r-2xl hover:bg-white transition-colors"
+              type="button" data-target="is_orphan">
+              <span class="text-xl">🎤</span>
+            </button>
+          </div>
+          <span class="error-message text-[10px] text-danger-600 mt-2 block font-bold" id="error_is_orphan"></span>
+        </div>
+
+        <div class="relative">
+          <label id="ebcLabelReligion"
+            class="block text-xs font-black text-gray-500 uppercase tracking-widest mb-3">Religion <span
+              class="text-danger-600">*</span></label>
+          <div class="flex group">
+            <select name="religion" id="religion"
+              class="w-full px-5 py-4 border border-gray-200 rounded-l-2xl focus:outline-none focus:border-primary-500 focus:ring-4 focus:ring-primary-50 shadow-sm transition-all font-medium cursor-pointer">
+              <option value="">Select Religion</option>
+              <option>Hindu</option>
+              <option>Muslim</option>
+              <option>Sikh</option>
+              <option>Christian</option>
+              <option>Jain</option>
+              <option>Buddhist</option>
+              <option>Other</option>
+            </select>
+            <button
+              class="mic-btn flex items-center justify-center px-4 bg-gray-50 border border-l-0 border-gray-200 rounded-r-2xl hover:bg-white transition-colors"
+              type="button" data-target="religion">
+              <span class="text-xl">🎤</span>
+            </button>
+          </div>
+          <span class="error-message text-[10px] text-danger-600 mt-2 block font-bold" id="error_religion"></span>
+        </div>
+
+
+        <div class="relative">
+          <label id="ebcLabelMaritalStatus"
+            class="block text-xs font-black text-gray-500 uppercase tracking-widest mb-3">Marital Status <span
+              class="text-danger-600">*</span></label>
+          <div class="flex group">
+            <select name="marital_status" id="marital_status"
+              class="w-full px-5 py-4 border border-gray-200 rounded-l-2xl focus:outline-none focus:border-primary-500 focus:ring-4 focus:ring-primary-50 shadow-sm transition-all font-medium cursor-pointer">
+              <option value="">Select</option>
+              <option>Unmarried</option>
+              <option>Married</option>
+              <option>Divorced</option>
+              <option>Widow/Widower</option>
+            </select>
+            <button
+              class="mic-btn flex items-center justify-center px-4 bg-gray-50 border border-l-0 border-gray-200 rounded-r-2xl hover:bg-white transition-colors"
+              type="button" data-target="marital_status">
+              <span class="text-xl">🎤</span>
+            </button>
+          </div>
+          <span class="error-message text-[10px] text-danger-600 mt-2 block font-bold" id="error_marital_status"></span>
+        </div>
+
+        <div class="relative">
+          <label id="ebcLabelSalaried" class="block text-xs font-black text-gray-500 uppercase tracking-widest mb-3">Are
+            you Salaried / Working? <span class="text-danger-600">*</span></label>
+          <div class="flex group">
+            <select name="is_salaried" id="is_salaried"
+              class="w-full px-5 py-4 border border-gray-200 rounded-l-2xl focus:outline-none focus:border-primary-500 focus:ring-4 focus:ring-primary-50 shadow-sm transition-all font-medium cursor-pointer">
+              <option value="">Select</option>
+              <option>No</option>
+              <option>Yes</option>
+            </select>
+            <button
+              class="mic-btn flex items-center justify-center px-4 bg-gray-50 border border-l-0 border-gray-200 rounded-r-2xl hover:bg-white transition-colors"
+              type="button" data-target="is_salaried">
+              <span class="text-xl">🎤</span>
+            </button>
+          </div>
+          <span class="error-message text-[10px] text-danger-600 mt-2 block font-bold" id="error_is_salaried"></span>
+        </div>
+
+        <div class="relative">
+          <label id="ebcLabelHostellerCurrent"
+            class="block text-xs font-black text-gray-500 uppercase tracking-widest mb-3">Are you a Hosteller currently?
+            <span class="text-danger-600">*</span></label>
+          <div class="flex group">
+            <select name="is_hosteller_current" id="is_hosteller_current"
+              class="w-full px-5 py-4 border border-gray-200 rounded-l-2xl focus:outline-none focus:border-primary-500 focus:ring-4 focus:ring-primary-50 shadow-sm transition-all font-medium cursor-pointer">
+              <option value="">Select</option>
+              <option>No</option>
+              <option>Yes</option>
+            </select>
+            <button
+              class="mic-btn flex items-center justify-center px-4 bg-gray-50 border border-l-0 border-gray-200 rounded-r-2xl hover:bg-white transition-colors"
+              type="button" data-target="is_hosteller_current">
+              <span class="text-xl">🎤</span>
+            </button>
+          </div>
+          <span class="error-message text-[10px] text-danger-600 mt-2 block font-bold"
+            id="error_is_hosteller_current"></span>
+        </div>
+
+        <div class="relative">
+          <label id="ebcLabelPrevScholarship"
+            class="block text-xs font-black text-gray-500 uppercase tracking-widest mb-3">Any govt scholarship received
+            earlier? <span class="text-danger-600">*</span></label>
+          <div class="flex group">
+            <select name="prev_scholarship" id="prev_scholarship"
+              class="w-full px-5 py-4 border border-gray-200 rounded-l-2xl focus:outline-none focus:border-primary-500 focus:ring-4 focus:ring-primary-50 shadow-sm transition-all font-medium cursor-pointer">
+              <option value="">Select</option>
+              <option>No</option>
+              <option>Yes</option>
+            </select>
+            <button
+              class="mic-btn flex items-center justify-center px-4 bg-gray-50 border border-l-0 border-gray-200 rounded-r-2xl hover:bg-white transition-colors"
+              type="button" data-target="prev_scholarship">
+              <span class="text-xl">🎤</span>
+            </button>
+          </div>
+          <span class="error-message text-[10px] text-danger-600 mt-2 block font-bold"
+            id="error_prev_scholarship"></span>
+        </div>
+
+        <div class="relative md:col-span-2">
+          <label id="ebcLabelPrevSchCert"
+            class="block text-xs font-black text-gray-500 uppercase tracking-widest mb-3">Previous Scholarship
+            Certificate (if any)</label>
+          <div class="flex group">
+            <input type="file" name="prev_sch_cert" id="prev_sch_cert" accept=".pdf,.jpg,.jpeg,.png"
+              class="w-full px-5 py-3 border border-gray-200 rounded-2xl focus:outline-none focus:border-primary-500 focus:ring-4 focus:ring-primary-50 shadow-sm transition-all font-medium file:mr-4 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-black file:bg-primary-50 file:text-primary-600 hover:file:bg-primary-100">
+          </div>
+          <span class="error-message text-[10px] text-danger-600 mt-2 block font-bold" id="error_prev_sch_cert"></span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Step 4: Current Course / Institute -->
+    <div class="form-step-content hidden p-8 md:p-10" data-step="4">
+      <div class="flex items-center mb-10 pb-6 border-b border-gray-100">
+        <div class="p-4 rounded-2xl bg-blue-100 text-blue-600 mr-5 shadow-inner">
+          <i class="fas fa-university text-2xl"></i>
+        </div>
+        <div>
+          <h3 id="currentTitle" class="text-2xl font-black text-gray-900">Current Course / Institute</h3>
+          <p id="currentSub" class="text-sm text-gray-500 font-medium">Details of your current educational program</p>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+        <div class="relative md:col-span-2">
+          <label id="ebcLabelCollegeName"
+            class="block text-xs font-black text-gray-500 uppercase tracking-widest mb-3">Institute / College Name <span
+              class="text-danger-600">*</span></label>
+          <div class="flex group">
+            <input type="text" name="college_name" id="college_name"
+              class="alpha-only w-full px-5 py-4 border border-gray-200 rounded-l-2xl focus:outline-none focus:border-primary-500 focus:ring-4 focus:ring-primary-50 shadow-sm transition-all font-medium">
+            <button
+              class="mic-btn flex items-center justify-center px-4 bg-gray-50 border border-l-0 border-gray-200 rounded-r-2xl hover:bg-white transition-colors"
+              type="button" data-target="college_name">
+              <span class="text-xl">🎤</span>
+            </button>
+          </div>
+          <span class="error-message text-[10px] text-danger-600 mt-2 block font-bold" id="error_college_name"></span>
+        </div>
+
+        <div class="relative">
+          <label id="ebcLabelCollegeCode"
+            class="block text-xs font-black text-gray-500 uppercase tracking-widest mb-3">College Code (if any)</label>
+          <div class="flex group">
+            <input type="text" name="college_code" id="college_code"
+              class="w-full px-5 py-4 border border-gray-200 rounded-l-2xl focus:outline-none focus:border-primary-500 focus:ring-4 focus:ring-primary-50 shadow-sm transition-all font-medium">
+            <button
+              class="mic-btn flex items-center justify-center px-4 bg-gray-50 border border-l-0 border-gray-200 rounded-r-2xl hover:bg-white transition-colors"
+              type="button" data-target="college_code">
+              <span class="text-xl">🎤</span>
+            </button>
+          </div>
+          <span class="error-message text-[10px] text-danger-600 mt-2 block font-bold" id="error_college_code"></span>
+        </div>
+
+        <div class="relative">
+          <label id="ebcLabelCourseName"
+            class="block text-xs font-black text-gray-500 uppercase tracking-widest mb-3">Course Name <span
+              class="text-danger-600">*</span></label>
+          <div class="flex group">
+            <input type="text" name="course_name" id="course_name"
+              class="alpha-only w-full px-5 py-4 border border-gray-200 rounded-l-2xl focus:outline-none focus:border-primary-500 focus:ring-4 focus:ring-primary-50 shadow-sm transition-all font-medium">
+            <button
+              class="mic-btn flex items-center justify-center px-4 bg-gray-50 border border-l-0 border-gray-200 rounded-r-2xl hover:bg-white transition-colors"
+              type="button" data-target="course_name">
+              <span class="text-xl">🎤</span>
+            </button>
+          </div>
+          <span class="error-message text-[10px] text-danger-600 mt-2 block font-bold" id="error_course_name"></span>
+        </div>
+
+        <div class="relative">
+          <label id="ebcLabelCourseType"
+            class="block text-xs font-black text-gray-500 uppercase tracking-widest mb-3">Course Type <span
+              class="text-danger-600">*</span></label>
+          <div class="flex group text-sm font-medium">
+            <select name="course_type" id="course_type"
+              class="w-full px-5 py-4 border border-gray-200 rounded-l-2xl focus:outline-none focus:border-primary-500 focus:ring-4 focus:ring-primary-50 shadow-sm transition-all cursor-pointer">
+              <option value="">Select</option>
+              <option>UG</option>
+              <option>PG</option>
+              <option>Diploma</option>
+              <option>Certificate</option>
+            </select>
+            <button
+              class="mic-btn flex items-center justify-center px-4 bg-gray-50 border border-l-0 border-gray-200 rounded-r-2xl hover:bg-white transition-colors"
+              type="button" data-target="course_type">
+              <span class="text-xl">🎤</span>
+            </button>
+          </div>
+          <span class="error-message text-[10px] text-danger-600 mt-2 block font-bold" id="error_course_type"></span>
+        </div>
+
+        <div class="relative">
+          <label id="ebcLabelYearStudy"
+            class="block text-xs font-black text-gray-500 uppercase tracking-widest mb-3">Year of Study <span
+              class="text-danger-600">*</span></label>
+          <div class="flex group">
+            <select name="year_study" id="year_study"
+              class="w-full px-5 py-4 border border-gray-200 rounded-l-2xl focus:outline-none focus:border-primary-500 focus:ring-4 focus:ring-primary-50 shadow-sm transition-all font-medium cursor-pointer">
+              <option value="">Select</option>
+              <option>1</option>
+              <option>2</option>
+              <option>3</option>
+              <option>4</option>
+              <option>5</option>
+            </select>
+            <button
+              class="mic-btn flex items-center justify-center px-4 bg-gray-50 border border-l-0 border-gray-200 rounded-r-2xl hover:bg-white transition-colors"
+              type="button" data-target="year_study">
+              <span class="text-xl">🎤</span>
+            </button>
+          </div>
+          <span class="error-message text-[10px] text-danger-600 mt-2 block font-bold" id="error_year_study"></span>
+        </div>
+
+        <div class="relative">
+          <label id="ebcLabelAdmissionMode"
+            class="block text-xs font-black text-gray-500 uppercase tracking-widest mb-3">Admission Mode <span
+              class="text-danger-600">*</span></label>
+          <div class="flex group text-sm font-medium">
+            <input type="text" name="admission_mode" id="admission_mode" placeholder="e.g., CAP / Management"
+              class="alpha-only w-full px-5 py-4 border border-gray-200 rounded-l-2xl focus:outline-none focus:border-primary-500 focus:ring-4 focus:ring-primary-50 shadow-sm transition-all">
+            <button
+              class="mic-btn flex items-center justify-center px-4 bg-gray-50 border border-l-0 border-gray-200 rounded-r-2xl hover:bg-white transition-colors"
+              type="button" data-target="admission_mode">
+              <span class="text-xl">🎤</span>
+            </button>
+          </div>
+          <span class="error-message text-[10px] text-danger-600 mt-2 block font-bold" id="error_admission_mode"></span>
+        </div>
+
+        <div class="relative">
+          <label id="ebcLabelFeePaid" class="block text-xs font-black text-gray-500 uppercase tracking-widest mb-3">Fee
+            Paid Amount (INR) <span class="text-danger-600">*</span></label>
+          <div class="flex group text-sm font-medium tabular-nums">
+            <input type="number" name="fee_paid" id="fee_paid"
+              class="w-full px-5 py-4 border border-gray-200 rounded-l-2xl focus:outline-none focus:border-primary-500 focus:ring-4 focus:ring-primary-50 shadow-sm transition-all">
+            <button
+              class="mic-btn flex items-center justify-center px-4 bg-gray-50 border border-l-0 border-gray-200 rounded-r-2xl hover:bg-white transition-colors"
+              type="button" data-target="fee_paid">
+              <span class="text-xl">🎤</span>
+            </button>
+          </div>
+          <span class="error-message text-[10px] text-danger-600 mt-2 block font-bold" id="error_fee_paid"></span>
+        </div>
+
+        <div class="relative md:col-span-2">
+          <label id="ebcLabelFeeReceipt"
+            class="block text-xs font-black text-gray-500 uppercase tracking-widest mb-3">Upload Fee Receipt <span
+              class="text-danger-600">*</span></label>
+          <div class="flex group">
+            <input type="file" name="fee_receipt" id="fee_receipt" accept=".pdf,.jpg,.jpeg,.png"
+              class="w-full px-5 py-3 border border-gray-200 rounded-2xl focus:outline-none focus:border-primary-500 focus:ring-4 focus:ring-primary-50 shadow-sm transition-all font-medium file:mr-4 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-black file:bg-primary-50 file:text-primary-600 hover:file:bg-primary-100">
+          </div>
+          <span class="error-message text-[10px] text-danger-600 mt-2 block font-bold" id="error_fee_receipt"></span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Step 5: Past Qualification -->
+    <div class="form-step-content hidden p-8 md:p-10" data-step="5">
+      <div class="flex items-center mb-10 pb-6 border-b border-gray-100">
+        <div class="p-4 rounded-2xl bg-amber-100 text-amber-600 mr-5 shadow-inner">
+          <i class="fas fa-graduation-cap text-2xl"></i>
+        </div>
+        <div>
+          <h3 id="pastTitle" class="text-2xl font-black text-gray-900">Past Qualification</h3>
+          <p id="pastSub" class="text-sm text-gray-500 font-medium">Details of your previous educational qualification
+          </p>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+        <div class="relative md:col-span-2">
+          <label id="ebcLabelLastExam"
+            class="block text-xs font-black text-gray-500 uppercase tracking-widest mb-3">Last Exam Passed <span
+              class="text-danger-600">*</span></label>
+          <div class="flex group text-sm font-medium">
+            <input type="text" name="last_exam" id="last_exam"
+              class="w-full px-5 py-4 border border-gray-200 rounded-l-2xl focus:outline-none focus:border-primary-500 focus:ring-4 focus:ring-primary-50 shadow-sm transition-all">
+            <button
+              class="mic-btn flex items-center justify-center px-4 bg-gray-50 border border-l-0 border-gray-200 rounded-r-2xl hover:bg-white transition-colors"
+              type="button" data-target="last_exam">
+              <span class="text-xl">🎤</span>
+            </button>
+          </div>
+          <span class="error-message text-[10px] text-danger-600 mt-2 block font-bold" id="error_last_exam"></span>
+        </div>
+
+        <div class="relative">
+          <label id="ebcLabelBoard" class="block text-xs font-black text-gray-500 uppercase tracking-widest mb-3">Board
+            / University <span class="text-danger-600">*</span></label>
+          <div class="flex group text-sm font-medium">
+            <input type="text" name="board_university" id="board_university"
+              class="alpha-only w-full px-5 py-4 border border-gray-200 rounded-l-2xl focus:outline-none focus:border-primary-500 focus:ring-4 focus:ring-primary-50 shadow-sm transition-all">
+            <button
+              class="mic-btn flex items-center justify-center px-4 bg-gray-50 border border-l-0 border-gray-200 rounded-r-2xl hover:bg-white transition-colors"
+              type="button" data-target="board_university">
+              <span class="text-xl">🎤</span>
+            </button>
+          </div>
+          <span class="error-message text-[10px] text-danger-600 mt-2 block font-bold"
+            id="error_board_university"></span>
+        </div>
+
+        <div class="relative">
+          <label id="ebcLabelPassingYear"
+            class="block text-xs font-black text-gray-500 uppercase tracking-widest mb-3">Year of Passing <span
+              class="text-danger-600">*</span></label>
+          <div class="flex group text-sm font-medium tabular-nums">
+            <input type="number" name="passing_year" id="passing_year"
+              class="w-full px-5 py-4 border border-gray-200 rounded-l-2xl focus:outline-none focus:border-primary-500 focus:ring-4 focus:ring-primary-50 shadow-sm transition-all">
+            <button
+              class="mic-btn flex items-center justify-center px-4 bg-gray-50 border border-l-0 border-gray-200 rounded-r-2xl hover:bg-white transition-colors"
+              type="button" data-target="passing_year">
+              <span class="text-xl">🎤</span>
+            </button>
+          </div>
+          <span class="error-message text-[10px] text-danger-600 mt-2 block font-bold" id="error_passing_year"></span>
+        </div>
+
+        <div class="relative">
+          <label id="ebcLabelMarks" class="block text-xs font-black text-gray-500 uppercase tracking-widest mb-3">Marks
+            / Percentage / CGPA <span class="text-danger-600">*</span></label>
+          <div class="flex group text-sm font-medium tabular-nums">
+            <input type="number" name="marks" id="marks" step="0.01"
+              class="w-full px-5 py-4 border border-gray-200 rounded-l-2xl focus:outline-none focus:border-primary-500 focus:ring-4 focus:ring-primary-50 shadow-sm transition-all">
+            <button
+              class="mic-btn flex items-center justify-center px-4 bg-gray-50 border border-l-0 border-gray-200 rounded-r-2xl hover:bg-white transition-colors"
+              type="button" data-target="marks">
+              <span class="text-xl">🎤</span>
+            </button>
+          </div>
+          <span class="error-message text-[10px] text-danger-600 mt-2 block font-bold" id="error_marks"></span>
+        </div>
+
+        <div class="relative md:col-span-2">
+          <label id="ebcLabelMarksheet"
+            class="block text-xs font-black text-gray-500 uppercase tracking-widest mb-3">Upload Marksheet / Certificate
+            <span class="text-danger-600">*</span></label>
+          <div class="flex group">
+            <input type="file" name="marksheet" id="marksheet" accept=".pdf,.jpg,.jpeg,.png"
+              class="w-full px-5 py-3 border border-gray-200 rounded-2xl focus:outline-none focus:border-primary-500 focus:ring-4 focus:ring-primary-50 shadow-sm transition-all font-medium file:mr-4 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-black file:bg-primary-50 file:text-primary-600 hover:file:bg-primary-100">
+          </div>
+          <span class="error-message text-[10px] text-danger-600 mt-2 block font-bold" id="error_marksheet"></span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Step 6: Hostel, Bank & Declaration -->
+    <div class="form-step-content hidden p-8 md:p-10" data-step="6">
+      <div class="flex items-center mb-10 pb-6 border-b border-gray-100">
+        <div class="p-4 rounded-2xl bg-rose-100 text-rose-600 mr-5 shadow-inner">
+          <i class="fas fa-piggy-bank text-2xl"></i>
+        </div>
+        <div>
+          <h3 id="hostelTitle" class="text-2xl font-black text-gray-900">Hostel, Bank & Declaration</h3>
+          <p id="hostelSub" class="text-sm text-gray-500 font-medium">Final details for scholarship and bank transfer
+          </p>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+        <!-- Require Hostel -->
+        <div class="relative">
+          <label class="block text-xs font-black text-gray-500 uppercase tracking-widest mb-3">Require Hostel? <span
+              class="text-danger-600">*</span></label>
+          <div class="flex group">
+            <select name="need_hostel" id="need_hostel"
+              class="w-full px-5 py-4 border border-gray-200 rounded-l-2xl focus:outline-none focus:border-primary-500 focus:ring-4 focus:ring-primary-50 shadow-sm transition-all font-medium cursor-pointer">
+              <option value="">Select</option>
+              <option>No</option>
+              <option>Yes</option>
+            </select>
+            <button
+              class="mic-btn flex items-center justify-center px-4 bg-gray-50 border border-l-0 border-gray-200 rounded-r-2xl hover:bg-white transition-colors"
+              type="button" data-target="need_hostel">
+              <span class="text-xl">🎤</span>
+            </button>
+          </div>
+          <span class="error-message text-[10px] text-danger-600 mt-2 block font-bold" id="error_need_hostel"></span>
+        </div>
+
+        <div class="relative">
+          <label id="ebcLabelHostelName"
+            class="block text-xs font-black text-gray-500 uppercase tracking-widest mb-3">Hostel Name (if
+            applicable)</label>
+          <div class="flex group text-sm font-medium">
+            <input type="text" name="hostel_name" id="hostel_name"
+              class="w-full px-5 py-4 border border-gray-200 rounded-l-2xl focus:outline-none focus:border-primary-500 focus:ring-4 focus:ring-primary-50 shadow-sm transition-all">
+            <button
+              class="mic-btn flex items-center justify-center px-4 bg-gray-50 border border-l-0 border-gray-200 rounded-r-2xl hover:bg-white transition-colors"
+              type="button" data-target="hostel_name">
+              <span class="text-xl">🎤</span>
+            </button>
+          </div>
+          <span class="error-message text-[10px] text-danger-600 mt-2 block font-bold" id="error_hostel_name"></span>
+        </div>
+
+        <div class="relative">
+          <label id="ebcLabelHostelFee"
+            class="block text-xs font-black text-gray-500 uppercase tracking-widest mb-3">Hostel Fee Paid (INR)</label>
+          <div class="flex group text-sm font-medium tabular-nums">
+            <input type="number" name="hostel_fee" id="hostel_fee"
+              class="w-full px-5 py-4 border border-gray-200 rounded-l-2xl focus:outline-none focus:border-primary-500 focus:ring-4 focus:ring-primary-50 shadow-sm transition-all">
+            <button
+              class="mic-btn flex items-center justify-center px-4 bg-gray-50 border border-l-0 border-gray-200 rounded-r-2xl hover:bg-white transition-colors"
+              type="button" data-target="hostel_fee">
+              <span class="text-xl">🎤</span>
+            </button>
+          </div>
+          <span class="error-message text-[10px] text-danger-600 mt-2 block font-bold" id="error_hostel_fee"></span>
+        </div>
+
+        <div class="relative">
+          <label id="ebcLabelBankHolder"
+            class="block text-xs font-black text-gray-500 uppercase tracking-widest mb-3">Account Holder Name <span
+              class="text-danger-600">*</span></label>
+          <div class="flex group text-sm font-medium">
+            <input type="text" name="bank_holder" id="bank_holder"
+              class="alpha-only w-full px-5 py-4 border border-gray-200 rounded-l-2xl focus:outline-none focus:border-primary-500 focus:ring-4 focus:ring-primary-50 shadow-sm transition-all">
+            <button
+              class="mic-btn flex items-center justify-center px-4 bg-gray-50 border border-l-0 border-gray-200 rounded-r-2xl hover:bg-white transition-colors"
+              type="button" data-target="bank_holder">
+              <span class="text-xl">🎤</span>
+            </button>
+          </div>
+          <span class="error-message text-[10px] text-danger-600 mt-2 block font-bold" id="error_bank_holder"></span>
+        </div>
+
+        <div class="relative">
+          <label id="ebcLabelBankName"
+            class="block text-xs font-black text-gray-500 uppercase tracking-widest mb-3">Bank Name <span
+              class="text-danger-600">*</span></label>
+          <div class="flex group text-sm font-medium">
+            <input type="text" name="bank_name" id="bank_name"
+              class="alpha-only w-full px-5 py-4 border border-gray-200 rounded-l-2xl focus:outline-none focus:border-primary-500 focus:ring-4 focus:ring-primary-50 shadow-sm transition-all">
+            <button
+              class="mic-btn flex items-center justify-center px-4 bg-gray-50 border border-l-0 border-gray-200 rounded-r-2xl hover:bg-white transition-colors"
+              type="button" data-target="bank_name">
+              <span class="text-xl">🎤</span>
+            </button>
+          </div>
+          <span class="error-message text-[10px] text-danger-600 mt-2 block font-bold" id="error_bank_name"></span>
+        </div>
+
+        <div class="relative">
+          <label id="ebcLabelBankBranch"
+            class="block text-xs font-black text-gray-500 uppercase tracking-widest mb-3">Branch Name <span
+              class="text-danger-600">*</span></label>
+          <div class="flex group text-sm font-medium">
+            <input type="text" name="bank_branch" id="bank_branch"
+              class="alpha-only w-full px-5 py-4 border border-gray-200 rounded-l-2xl focus:outline-none focus:border-primary-500 focus:ring-4 focus:ring-primary-50 shadow-sm transition-all">
+            <button
+              class="mic-btn flex items-center justify-center px-4 bg-gray-50 border border-l-0 border-gray-200 rounded-r-2xl hover:bg-white transition-colors"
+              type="button" data-target="bank_branch">
+              <span class="text-xl">🎤</span>
+            </button>
+          </div>
+          <span class="error-message text-[10px] text-danger-600 mt-2 block font-bold" id="error_bank_branch"></span>
+        </div>
+
+        <div class="relative">
+          <label id="ebcLabelIFSC" class="block text-xs font-black text-gray-500 uppercase tracking-widest mb-3">IFSC
+            Code <span class="text-danger-600">*</span></label>
+          <div class="flex group text-sm font-medium">
+            <input type="text" name="ifsc" id="ifsc" placeholder="ABCD0123456"
+              class="w-full px-5 py-4 border border-gray-200 rounded-l-2xl focus:outline-none focus:border-primary-500 focus:ring-4 focus:ring-primary-50 shadow-sm transition-all uppercase">
+            <button
+              class="mic-btn flex items-center justify-center px-4 bg-gray-50 border border-l-0 border-gray-200 rounded-r-2xl hover:bg-white transition-colors"
+              type="button" data-target="ifsc">
+              <span class="text-xl">🎤</span>
+            </button>
+          </div>
+          <span class="error-message text-[10px] text-danger-600 mt-2 block font-bold" id="error_ifsc"></span>
+        </div>
+
+        <div class="relative">
+          <label id="ebcLabelAccountNo"
+            class="block text-xs font-black text-gray-500 uppercase tracking-widest mb-3">Account Number <span
+              class="text-danger-600">*</span></label>
+          <div class="flex group text-sm font-medium tabular-nums">
+            <input type="number" name="account_no" id="account_no"
+              class="w-full px-5 py-4 border border-gray-200 rounded-l-2xl focus:outline-none focus:border-primary-500 focus:ring-4 focus:ring-primary-50 shadow-sm transition-all">
+            <button
+              class="mic-btn flex items-center justify-center px-4 bg-gray-50 border border-l-0 border-gray-200 rounded-r-2xl hover:bg-white transition-colors"
+              type="button" data-target="account_no">
+              <span class="text-xl">🎤</span>
+            </button>
+          </div>
+          <span class="error-message text-[10px] text-danger-600 mt-2 block font-bold" id="error_account_no"></span>
+        </div>
+
+        <div class="relative md:col-span-2">
+          <label id="ebcLabelPassbook"
+            class="block text-xs font-black text-gray-500 uppercase tracking-widest mb-3">Upload Passbook / Cancelled
+            Cheque <span class="text-danger-600">*</span></label>
+          <div class="flex group">
+            <input type="file" name="passbook" id="passbook" accept=".pdf,.jpg,.jpeg,.png"
+              class="w-full px-5 py-3 border border-gray-200 rounded-2xl focus:outline-none focus:border-primary-500 focus:ring-4 focus:ring-primary-50 shadow-sm transition-all font-medium file:mr-4 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-black file:bg-primary-50 file:text-primary-600 hover:file:bg-primary-100">
+          </div>
+          <span class="error-message text-[10px] text-danger-600 mt-2 block font-bold" id="error_passbook"></span>
+        </div>
+
+        <!-- Declaration -->
+        <div
+          class="relative md:col-span-2 mt-6 p-6 bg-primary-50 rounded-[2rem] border border-primary-100 transition-all hover:shadow-inner-light">
+          <div class="flex items-start">
+            <div class="flex items-center h-6">
+              <input type="checkbox" id="declaration" name="declaration"
+                class="w-5 h-5 text-primary-600 bg-white border-gray-200 rounded-lg focus:ring-primary-500 focus:ring-offset-0 transition-all cursor-pointer">
+            </div>
+            <label id="ebcLabelDeclaration" for="declaration"
+              class="ml-4 text-sm font-medium text-gray-700 leading-relaxed cursor-pointer">
+              I hereby declare that the information provided is true and correct to the best of my knowledge. I
+              understand that any false information may lead to cancellation of my application and legal action. <span
+                class="text-danger-600">*</span>
+            </label>
+          </div>
+          <span class="error-message text-[10px] text-danger-600 mt-3 block font-bold" id="error_declaration"></span>
+          
+          <div class="mt-6 grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div class="relative">
+              <label class="block text-[10px] font-black text-gray-400 uppercase tracking-widest mb-2">Declaration Date</label>
+              <input type="date" id="decl_date" name="decl_date" readonly
+                class="w-full px-5 py-3 bg-white/50 border border-gray-100 rounded-2xl text-sm font-bold text-gray-700 outline-none">
+            </div>
+            <div class="relative">
+              <label class="block text-[10px] font-black text-gray-400 uppercase tracking-widest mb-2">Place</label>
+              <input type="text" id="decl_place" name="decl_place" placeholder="Enter Place"
+                class="w-full px-5 py-3 bg-white border border-gray-100 rounded-2xl text-sm font-bold text-gray-700 outline-none focus:ring-4 focus:ring-primary-50 transition-all">
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Form Navigation Footer -->
+    <div class="px-8 py-6 bg-gray-50/50 border-t border-gray-100 flex items-center justify-between">
+      <div class="flex items-center space-x-4">
+        <button type="button" id="prevBtn"
+          class="flex items-center px-6 py-3 text-sm font-black text-gray-500 hover:text-primary-600 transition-colors disabled:opacity-30 disabled:cursor-not-allowed">
+          <i class="fas fa-chevron-left mr-2"></i> <span id="ebcPrevText">PREVIOUS</span>
+        </button>
+      </div>
+
+      <!-- Footer Progress Indicator -->
+      <div class="hidden md:flex items-center space-x-2">
+        <div class="flex space-x-1">
+          <div class="w-1.5 h-1.5 rounded-full bg-primary-500"></div>
+          <div class="w-1.5 h-1.5 rounded-full bg-gray-200"></div>
+          <div class="w-1.5 h-1.5 rounded-full bg-gray-200"></div>
+          <div class="w-1.5 h-1.5 rounded-full bg-gray-200"></div>
+          <div class="w-1.5 h-1.5 rounded-full bg-gray-200"></div>
+          <div class="w-1.5 h-1.5 rounded-full bg-gray-200"></div>
+        </div>
+      </div>
+
+      <div class="flex items-center space-x-4">
+        <button type="button" id="nextBtn"
+          class="flex items-center px-8 py-4 bg-primary-600 text-white text-sm font-black rounded-2xl shadow-lg shadow-primary-200 hover:bg-primary-700 hover:-translate-y-0.5 transition-all active:scale-95 leading-none">
+          <span id="ebcNextText">NEXT STEP</span> <i class="fas fa-chevron-right ml-2 text-xs"></i>
+        </button>
+        <button type="button" id="submitFinalBtn"
+          class="hidden items-center px-8 py-4 bg-green-600 text-white text-sm font-black rounded-2xl shadow-lg shadow-green-200 hover:bg-green-700 hover:-translate-y-0.5 transition-all active:scale-95 leading-none">
+          <span id="ebcSubmitText">REVIEW & SUBMIT</span> <i class="fas fa-check-double ml-2 text-xs"></i>
+        </button>
+      </div>
+    </form>
+    </div>
+
+    <!-- Review Modal -->
+    <div id="reviewModal"
+      class="fixed inset-0 z-[100] hidden items-center justify-center p-4 bg-gray-900/60 backdrop-blur-sm">
+      <div
+        class="bg-white rounded-[2.5rem] shadow-2xl w-full max-w-4xl max-h-[90vh] overflow-hidden flex flex-col animate-fadeInScale">
+        <!-- Modal Header -->
+        <div class="px-10 py-8 border-b border-gray-100 flex items-center justify-between bg-white sticky top-0 z-10">
+          <div>
+            <h2 id="ebcReviewTitle" class="text-3xl font-black text-gray-900 tracking-tight">Review Your Application
+            </h2>
+            <p id="ebcReviewSub" class="text-gray-500 font-medium mt-1">Please verify all details before final
+              submission</p>
+          </div>
+          <button type="button" onclick="closeReviewModal()" class="p-4 hover:bg-gray-100 rounded-2xl transition-colors group">
+            <i class="fas fa-times text-xl text-gray-400 group-hover:text-gray-600"></i>
+          </button>
+        </div>
+
+        <!-- Modal Content -->
+        <div class="flex-1 overflow-y-auto p-10 bg-gray-50/30">
+          <div id="reviewContent" class="space-y-10">
+            <!-- Dynamically filled -->
+          </div>
+        </div>
+
+        <!-- Modal Footer -->
+        <div
+          class="px-10 py-8 border-t border-gray-100 bg-white flex flex-col md:flex-row items-center justify-between gap-6">
+          <div class="flex items-center space-x-4">
+            <button type="button" id="ebcReadAloudBtn" onclick="readFormAloud()"
+              class="flex items-center px-6 py-3 bg-gray-100 text-gray-700 text-xs font-black rounded-xl hover:bg-gray-200 transition-all uppercase tracking-widest">
+              <i class="fas fa-volume-up mr-2"></i> <span>Read Aloud</span>
+            </button>
+            <button type="button" id="ebcStopAloudBtn" onclick="stopReadAloud()"
+              class="flex items-center px-6 py-3 bg-danger-50 text-danger-700 text-xs font-black rounded-xl hover:bg-danger-100 transition-all uppercase tracking-widest">
+              <i class="fas fa-stop mr-2"></i> <span class="stop-text">Stop</span>
+            </button>
+            <button type="button" id="ebcDownloadPdfBtn" onclick="downloadFormPDF()"
+              class="flex items-center px-6 py-3 bg-primary-50 text-primary-600 text-xs font-black rounded-xl hover:bg-primary-100 transition-all uppercase tracking-widest">
+              <i class="fas fa-file-pdf mr-2"></i> <span>Save PDF</span>
+            </button>
+          </div>
+          <button type="button" id="ebcFinalSubmitBtn" onclick="finalSubmitForm()"
+            class="w-full md:w-auto px-10 py-5 bg-green-600 text-white text-base font-black rounded-2xl shadow-xl shadow-green-200 hover:bg-green-700 hover:-translate-y-1 transition-all active:scale-95 flex items-center justify-center">
+            <span>CONFIRM AND SUBMIT</span> <i class="fas fa-paper-plane ml-3"></i>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="toast"
+      class="fixed bottom-10 left-1/2 -translate-x-1/2 z-[200] transform transition-all duration-500 translate-y-20 opacity-0 pointer-events-none">
+      <div class="bg-gray-900 text-white px-8 py-4 rounded-2xl shadow-2xl flex items-center space-x-4 min-w-[320px]">
+        <div id="toastIcon" class="w-10 h-10 rounded-full flex items-center justify-center bg-white/10">
+          <i class="fas fa-info text-sm"></i>
+        </div>
+        <div>
+          <p id="toastMessage" class="font-black text-sm tracking-wide"></p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Scripts -->
+    <script src="/static/geoTranslate.js"></script>
+    <script src="/static/geo_names.js"></script>
+    <script src="/static/state_drop.js"></script>
+    <script src="/static/alpha.js"></script>
+    <script src="/static/ebc_validate.js"></script>
+    <script src="/static/nextbtn.js"></script>
+    <script src="/static/voice_recognition.js"></script>
+    <script src="/static/clear_all.js"></script>
+    <script src="/static/lang.js?v=1779964398.2818737"></script>
+
+    <script>
+      // Configuration for navigation script
+      window.activeFormId = "ebcForm";
+
+      // OCR Integration
+      document.getElementById("ocrBtn").addEventListener("click", () => {
+        document.getElementById("ocrInput").click();
+      });
+
+      document.getElementById("ocrInput").addEventListener("change", async function () {
+        const file = this.files[0];
+        if (!file) return;
+
+        showToast(getValMsg('scanning', "Scanning document with AI..."), "info");
+
+        const formData = new FormData();
+        formData.append("image", file);
+
+        try {
+          const res = await fetch("/api/ocr", { method: "POST", body: formData });
+          const data = await res.json();
+
+          if (data.full_name) document.getElementById("full_name").value = data.full_name;
+          if (data.aadhaar) document.getElementById("aadhaar").value = data.aadhaar;
+          if (data.pan) document.getElementById("pan").value = data.pan;
+          if (data.gender) document.getElementById("gender").value = data.gender;
+          if (data.dob) {
+            const parts = data.dob.split("/");
+            if (parts.length === 3) {
+              document.getElementById("dob").value = `${parts[2]}-${parts[1]}-${parts[0]}`;
+            }
+          }
+
+          showToast(getValMsg('scan_complete', "AI Scan Complete: Fields autfilled"), "success");
+          if (typeof window.refreshEbcErrors === 'function') window.refreshEbcErrors();
+        } catch (e) {
+          showToast(getValMsg('scan_failed', "AI Scan failed. Please fill manually."), "error");
+        } finally {
+          if (typeof setupOcrPhotoViewer === 'function') setupOcrPhotoViewer(file, "ocrBtn");
+          this.value = '';
+        }
+      });
+
+      // Helper: Toast System
+      function showToast(message, type = "info") {
+        const toast = document.getElementById("toast");
+        const msg = document.getElementById("toastMessage");
+        const icon = document.getElementById("toastIcon");
+
+        msg.innerText = message;
+
+        if (type === "success") {
+          icon.className = "w-10 h-10 rounded-full flex items-center justify-center bg-green-500/20 text-green-500";
+          icon.innerHTML = '<i class="fas fa-check text-sm"></i>';
+        } else if (type === "error") {
+          icon.className = "w-10 h-10 rounded-full flex items-center justify-center bg-red-500/20 text-red-500";
+          icon.innerHTML = '<i class="fas fa-exclamation-triangle text-sm"></i>';
+        } else {
+          icon.className = "w-10 h-10 rounded-full flex items-center justify-center bg-blue-500/20 text-blue-500";
+          icon.innerHTML = '<i class="fas fa-info text-sm"></i>';
+        }
+
+        toast.classList.remove("translate-y-20", "opacity-0", "pointer-events-none");
+        setTimeout(() => {
+          toast.classList.add("translate-y-20", "opacity-0", "pointer-events-none");
+        }, 4000);
+      }
+
+    </script>
+</body>
+
+</html>
